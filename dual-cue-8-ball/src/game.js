@@ -15,7 +15,7 @@
   var OPP_NAME = 'Computer';
   var CHARS = [
     { id: 'bitterbal', name: 'Bitterbal Bob' }, { id: 'geese', name: 'Meneer G. Ans' }, { id: 'shark', name: 'The Pool Shark' },
-    { id: 'automaton', name: 'Dubbeltje' }, { id: 'sloth', name: 'Slome Sjaak' }, { id: 'dummy', name: 'Deuk' }
+    { id: 'automaton', name: 'Dubbeltje' }, { id: 'sloth', name: 'Slome Sjaak' }
   ].filter(function (c) { return DC.Models && DC.Models[c.id]; });
   CHARS.push({ id: 'mannequin', name: 'Mannequin' });
   function charName(id) { for (var i = 0; i < CHARS.length; i++) if (CHARS[i].id === id) return CHARS[i].name; return 'Mannequin'; }
