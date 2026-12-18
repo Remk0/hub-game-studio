@@ -280,6 +280,16 @@
     // -------------------------------------------------------------------------------
     // Bind: find the joints, record the rest pose, derive every dimension from it
     // -------------------------------------------------------------------------------
+    function isCards(o) { return !!(o.material && /haircards/.test(o.material.name || '')); }
+    function skinBox(out, root) {        // like Box3.setFromObject, but ignores hair-card meshes (they would inflate girth/grip/height)
+      out.makeEmpty();
+      root.traverse(function (o) {
+        if (!o.geometry || isCards(o)) return;
+        if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+        box2.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld); out.union(box2);
+      });
+      return out;
+    }
     group.updateMatrixWorld(true);
     var byName = {};
     model.traverse(function (o) { var n = norm(o.name); if (n && !byName[n]) byName[n] = o; });
@@ -324,7 +334,7 @@
       return b.len;
     }
     var DOWN = new V3(0, -1, 0);
-    var ground = N.root ? N.root.rest.y : box.setFromObject(model).min.y;
+    var ground = N.root ? N.root.rest.y : skinBox(box, model).min.y;
     var neckBase = (N.neck || N.head).rest;
     var D = {};
     D.pelvisY = N.pelvis.rest.y - ground;
@@ -337,16 +347,16 @@
     D.shoulderY = neckBase.y - (N.upperarm_L.rest.y + N.upperarm_R.rest.y) / 2;
     var UA = { L: link(N.upperarm_L, N.forearm_L.rest, DOWN), R: link(N.upperarm_R, N.forearm_R.rest, DOWN) };
     var FA = { L: link(N.forearm_L, N.hand_L.rest, DOWN), R: link(N.forearm_R, N.hand_R.rest, DOWN) };
-    box.setFromObject(model); D.height = box.max.y - ground;
+    skinBox(box, model); D.height = box.max.y - ground;
     var kH = D.height / 1.795;
     // grip centre in the right hand: grip_R node, else the middle of the hand's rest bounding box
     var gripOff = new V3(0, -0.068 * kH, 0), gn = byName[norm('grip_R')];
     if (gn) { gn.getWorldPosition(gripOff).sub(N.hand_R.rest); }
-    else { box.makeEmpty().setFromObject(N.hand_R.node); if (!box.isEmpty()) gripOff.set(0, -clamp(N.hand_R.rest.y - (box.min.y + box.max.y) / 2, 0.02, 0.14), 0); }
+    else { skinBox(box, N.hand_R.node); if (!box.isEmpty()) gripOff.set(0, -clamp(N.hand_R.rest.y - (box.min.y + box.max.y) / 2, 0.02, 0.14), 0); }
     D.hand = gripOff.length() || 0.05;
     N.hand_R.dir = gripOff.clone().normalize(); frameQ(N.hand_R.fInv, N.hand_R.dir, ZAX).invert();
     N.hand_L.dir = DOWN.clone(); frameQ(N.hand_L.fInv, DOWN, ZAX).invert();
-    box.makeEmpty().setFromObject(N.head.node);
+    skinBox(box, N.head.node);
     D.headR = box.isEmpty() ? 0.118 * kH : clamp(box.max.y - N.head.rest.y, 0.04, 0.6);
     // legs
     var hasLeg = { L: !!(N.thigh_L && N.shin_L && N.foot_L), R: !!(N.thigh_R && N.shin_R && N.foot_R) };
@@ -369,7 +379,7 @@
     box.makeEmpty();
     (function walk(o) {
       if (stop.indexOf(o) >= 0) return;
-      if (o.geometry) { if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); box2.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld); box.union(box2); }
+      if (o.geometry && !isCards(o)) { if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); box2.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld); box.union(box2); }
       for (var c = 0; c < o.children.length; c++) walk(o.children[c]);
     })(N.pelvis.node);
     var px0 = N.pelvis.rest.x, pz0 = N.pelvis.rest.z;
@@ -383,7 +393,7 @@
       box.makeEmpty();
       (function walk(o) {
         if (o !== J.node && stopN.indexOf(o) >= 0) return;
-        if (o.geometry) { if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); box2.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld); box.union(box2); }
+        if (o.geometry && !isCards(o)) { if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); box2.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld); box.union(box2); }
         for (var c = 0; c < o.children.length; c++) walk(o.children[c]);
       })(J.node);
       if (box.isEmpty()) return;

@@ -38,7 +38,12 @@
       var bin = atob(DC.Models[id]), buf = new Uint8Array(bin.length);
       for (var i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
       new THREE.GLTFLoader().parse(buf.buffer, '', function (g) {
-        g.scene.traverse(function (o) { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; if (o.material) o.material.envMapIntensity = 1.0; } });
+        g.scene.traverse(function (o) {
+          if (!o.isMesh) return;
+          var cards = o.material && /haircards/.test(o.material.name || '');      // hair cards (alpha-tested strips): no shadow casting
+          o.castShadow = !cards; o.receiveShadow = true; if (o.material) o.material.envMapIntensity = 1.0;
+          if (cards) { o.userData.hairCards = true; o.material.alphaTest = o.material.alphaTest || 0.4; o.material.side = THREE.DoubleSide; }
+        });
         modelCache[id] = g.scene; cb(g.scene.clone(true));
       }, function (e) { console.error('model ' + id, e); cb(null); });
     } catch (e) { console.error('model ' + id, e); cb(null); }
