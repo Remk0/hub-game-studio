@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dual Cue 8 Ball</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<canvas id="view"></canvas>
+
+<div id="hud" class="hidden">
+  <div class="panel p0" id="panel0">
+    <div class="who"><span class="name" id="name0">You</span><span class="tag">Reds</span></div>
+    <div class="rack" id="rack0"></div>
+    <div class="status" id="status0"></div>
+  </div>
+  <div class="mid">
+    <div id="clock">0:00</div>
+    <div id="banner"></div>
+  </div>
+  <div class="panel p1" id="panel1">
+    <div class="who"><span class="tag">Yellows</span><span class="name" id="name1">Computer</span></div>
+    <div class="rack" id="rack1"></div>
+    <div class="status" id="status1"></div>
+  </div>
+
+  <div id="power"><div id="powerFill"></div><div id="powerTicks"></div><span>Power</span></div>
+  <div id="spin"><div id="spinBall"><div id="spinDot"></div></div><span>Spin · WASD</span></div>
+  <div id="whack"><div id="whackRing"><b id="whackKey">F</b></div><span id="whackLbl">Whack</span></div>
+  <canvas id="minimap" width="264" height="150"></canvas>
+  <div id="hints"></div>
+  <div id="popups"></div>
+  <div id="daze"><span>Dazed</span></div>
+  <div id="net"></div>
+</div>
+
+<section id="menu" class="overlay">
+  <div class="card">
+    <p class="kicker">Two cue balls · one table · no turns</p>
+    <h1>Dual Cue <em>8 Ball</em></h1>
+    <label class="row">Your name <input id="nameInput" maxlength="14" autocomplete="off" spellcheck="false"></label>
+    <div class="buttons">
+      <button id="btnCpu" class="primary">Play the computer</button>
+      <button id="btnOnline">Play a friend online</button>
+    </div>
+    <div class="grid chars">
+      <label>Opponent (vs computer)<select id="opponentSel"></select></label>
+      <label>You appear online as<select id="characterSel"></select></label>
+    </div>
+    <div class="grid">
+      <label>Difficulty
+        <select id="difficulty"><option value="easy">Easy</option><option value="normal" selected>Normal</option><option value="hard">Hard</option><option value="expert">Expert</option></select>
+      </label>
+      <label>Graphics
+        <select id="quality"><option value="low">Low</option><option value="medium" selected>Medium</option><option value="high">High</option></select>
+      </label>
+      <label>Volume <input id="volume" type="range" min="0" max="1" step="0.05" value="0.8"></label>
+    </div>
+    <ul class="help">
+      <li><b>Mouse</b> aim (click to lock) · <b>Shift</b> fine aim · <b>wheel</b> zoom</li>
+      <li>Hold <b>Space</b> or the mouse button to charge, release to shoot</li>
+      <li><b>W A S D</b> spin · <b>R</b> centre · <b>F</b> or right click: whack your opponent (10 s cooldown)</li>
+      <li><b>V</b> overhead view · <b>M</b> mute · <b>Esc</b> pause</li>
+    </ul>
+    <p class="rules">Pot your seven balls. The pocket your last one drops into becomes your marked pocket: sink the 8 ball there to win. Pot the 8 early or in the wrong pocket and you lose.</p>
+  </div>
+</section>
+
+<section id="lobby" class="overlay hidden">
+  <div class="card">
+    <p class="kicker">Online match</p>
+    <h2 id="lobbyTitle">Lobby</h2>
+    <div id="lobbyChoose" class="buttons">
+      <button id="btnCreate" class="primary">Create a room</button>
+      <div class="join"><input id="codeInput" maxlength="6" placeholder="Room code" autocomplete="off" spellcheck="false"><button id="btnJoin">Join</button></div>
+    </div>
+    <div id="lobbyRoom" class="hidden">
+      <div class="linkrow"><input id="linkOut" readonly><button id="btnCopy">Copy link</button></div>
+      <p class="code">Room code <b id="codeOut"></b></p>
+      <div class="seats">
+        <div class="seat p0"><span class="dot"></span><b id="seat0">—</b><i>Reds · host</i></div>
+        <div class="seat p1"><span class="dot"></span><b id="seat1">Waiting…</b><i>Yellows</i></div>
+      </div>
+      <button id="btnStart" class="primary" disabled>Start match</button>
+    </div>
+    <p id="lobbyMsg" class="msg"></p>
+    <button id="btnLobbyBack" class="ghost">Back</button>
+  </div>
+</section>
+
+<section id="pause" class="overlay hidden">
+  <div class="card small">
+    <h2>Paused</h2>
+    <div class="buttons">
+      <button id="btnResume" class="primary">Resume</button>
+      <button id="btnRestart">New rack</button>
+      <button id="btnQuit" class="ghost">Main menu</button>
+    </div>
+  </div>
+</section>
+
+<section id="win" class="overlay hidden">
+  <div class="card small">
+    <p class="kicker" id="winKicker">Match complete</p>
+    <h2 id="winTitle">You win</h2>
+    <p id="winDetail"></p>
+    <div id="winStats" class="stats"></div>
+    <div class="buttons">
+      <button id="btnAgain" class="primary">Play again</button>
+      <button id="btnMenu" class="ghost">Main menu</button>
+    </div>
+  </div>
+</section>
+
+<div id="loading"><div class="spinner"></div><p id="loadingMsg">Racking up…</p></div>
+
+<script src="lib/three.min.js"></script>
+<script src="lib/CopyShader.js"></script>
+<script src="lib/LuminosityHighPassShader.js"></script>
+<script src="lib/EffectComposer.js"></script>
+<script src="lib/RenderPass.js"></script>
+<script src="lib/ShaderPass.js"></script>
+<script src="lib/UnrealBloomPass.js"></script>
+<script src="lib/peerjs.min.js"></script>
+<script src="lib/GLTFLoader.js"></script>
+<script src="models/bitterbal.js"></script>
+<script src="models/geese.js"></script>
+<script src="models/shark.js"></script>
+<script src="models/automaton.js"></script>
+<script src="models/sloth.js"></script>
+<script src="src/config.js"></script>
+<script src="src/render.js"></script>
+<script src="src/physics.js"></script>
+<script src="src/audio.js"></script>
+<script src="src/table.js"></script>
+<script src="src/bar.js"></script>
+<script src="src/characters.js"></script>
+<script src="src/ai.js"></script>
+<script src="src/net.js"></script>
+<script src="src/ui.js"></script>
+<script src="src/fx.js"></script>
+<script src="src/fur.js"></script>
+<script src="src/game.js"></script>
+</body>
+</html>
