@@ -149,3 +149,10 @@ table.lb { width: 100%; border-collapse: collapse; font-size: 14px; margin-botto
 .srow { display: grid; grid-template-columns: 62px 1fr; align-items: center; gap: 6px; font-size: 11px; color: var(--dim); text-transform: uppercase; letter-spacing: .06em; }
 .bar { height: 5px; border-radius: 3px; background: rgba(255,255,255,.1); overflow: hidden; } .bar span { display: block; height: 100%; background: linear-gradient(90deg, #ffc928, #ff3b47); }
 .items { grid-template-columns: repeat(4, 1fr); } @media (max-width: 900px) { .items { grid-template-columns: repeat(2, 1fr); } }
+
+.item .sw { overflow: hidden; position: relative; }
+.item .sw canvas { width: 100%; height: 100%; display: block; object-fit: cover; }
+.item .sw.opp { height: 120px; }
+.item .sw.opp img { width: 100%; height: 100%; object-fit: cover; display: block; }
+#shopItems { max-height: 62vh; overflow-y: auto; padding-right: 4px; }
+#shop .card { width: min(1000px, 94vw); } #shop .items { grid-template-columns: repeat(4, 1fr); }

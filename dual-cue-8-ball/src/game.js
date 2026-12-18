@@ -19,6 +19,10 @@
   ].filter(function (c) { return DC.Models && DC.Models[c.id]; });
   CHARS.push({ id: 'mannequin', name: 'Mannequin' });
   function charName(id) { for (var i = 0; i < CHARS.length; i++) if (CHARS[i].id === id) return CHARS[i].name; return 'Mannequin'; }
+  function ownChar(id) {   // one of the player's own (bought) characters
+    id = validChar(id); if (!DC.Meta || DC.Meta.owns('opp', id)) return id;
+    for (var i = 0; i < CHARS.length; i++) if (DC.Meta.owns('opp', CHARS[i].id)) return CHARS[i].id; return 'mannequin';
+  }
   function validChar(id) { for (var i = 0; i < CHARS.length; i++) if (CHARS[i].id === id) return id; return CHARS[0].id; }
   var modelCache = {}, oppChar = null, oppToken = 0;
   // shell fur for furry characters (grown on the exported low-poly skin)
@@ -66,7 +70,8 @@
   function boot() {
     UI.init(handlers);
     UI.initMeta({ click: function () { au('init'); au('ui', 'click'); }, equip: function () { UI.loading('Setting up your table…'); setTimeout(function () { location.reload(); }, 60); } });
-    UI.setCharacters(CHARS, validChar(settings.opponent), validChar(settings.character));
+    settings.opponent = ownChar(settings.opponent); settings.character = ownChar(settings.character);
+    UI.setCharacters(CHARS, settings.opponent, settings.character);
     R = DC.Render.create(canvas, { quality: settings.quality });
     scene = new THREE.Scene(); scene.background = new THREE.Color(0x050403);
     camera = new THREE.PerspectiveCamera(40, 1, 0.03, 60);
@@ -512,7 +517,7 @@
   function wireSession(s) {
     session = s;
     s.on('error', function (e) { lobbyState.msg = e.message; lobbyState.err = true; if (!s.connected && lobbyState.stage === 'room' && s.role === 'guest') lobbyState.stage = 'choose'; UI.lobby(lobbyState); });
-    s.on('open', function () { s.send('hello', { name: myName(s.role === 'host' ? 'Host' : 'Guest'), ch: validChar(settings.character) }); });
+    s.on('open', function () { s.send('hello', { name: myName(s.role === 'host' ? 'Host' : 'Guest'), ch: ownChar(settings.character) }); });
     s.on('hello', function (d) {
       var nm = String((d && d.name) || 'Player').slice(0, 14);
       net.otherChar = validChar(d && d.ch);
@@ -556,7 +561,7 @@
   }
   function startOnline() {
     var names = [myName('Host'), lobbyState.seat1 || 'Guest'];
-    net.chars = [validChar(settings.character), net.otherChar || CHARS[0].id];
+    net.chars = [ownChar(settings.character), net.otherChar || CHARS[0].id];
     session.send('start', { names: names, chars: net.chars });
     beginMatch('host', names);
   }
@@ -741,7 +746,7 @@
       au('setVolume', { master: s.volume });
       if (R && s.quality !== R.quality) { UI.loading('Changing graphics…'); setTimeout(function () { location.reload(); }, 60); }
     },
-    playCpu: function () { au('startAmbience'); beginMatch('cpu', [myName('You'), charName(validChar(settings.opponent))]); },
+    playCpu: function () { au('startAmbience'); beginMatch('cpu', [myName('You'), charName(ownChar(settings.opponent))]); },
     online: function () { au('startAmbience'); openLobby(); },
     create: function () {
       lobbyState = { stage: 'room', title: 'Your room', isHost: true, seat0: myName('Host'), msg: 'Opening the room…' };
@@ -768,7 +773,7 @@
   // test hooks (used by the headless checks; harmless in normal play)
   window.__dc = {
     get G() { return G; }, get world() { return world; }, get opp() { return opp; }, get camera() { return camera; }, get session() { return session; },
-    start: function (kind, ch) { if (ch) settings.opponent = ch; beginMatch(kind || 'cpu', ['You', charName(validChar(settings.opponent))]); }, chars: function () { return CHARS; }, oppChar: function () { return oppChar; }, handlers: handlers, input: input,
+    start: function (kind, ch) { if (ch) settings.opponent = ch; beginMatch(kind || 'cpu', ['You', charName(ownChar(settings.opponent))]); }, chars: function () { return CHARS; }, oppChar: function () { return oppChar; }, handlers: handlers, input: input,
     tick: function (n, dt) { for (var i = 0; i < (n || 1); i++) frameStep(dt || 1 / 60); },
     sim: function (seconds, dt) { dt = dt || 1 / 60; var save = R.render; R.render = function () {}; for (var t = 0; t < seconds; t += dt) frameStep(dt); R.render = save; frameStep(dt); },
     strike: function (p, a, v, tx, ty) { G.aim[p] = a; doStrike(p, { dirX: Math.cos(a), dirZ: Math.sin(a), speed: v, tipX: tx || 0, tipY: ty || 0 }); },

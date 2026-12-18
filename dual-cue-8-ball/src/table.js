@@ -207,6 +207,7 @@
   function clothMap(Wd, UX, UZ, CFG, seed) {
     var Hd = Wd / 2, c = canvas(Wd, Hd), ctx = c.getContext('2d'), r = rng(seed), s = Wd / (2 * UX), G = CFG.geometry;
     ctx.fillStyle = css(CFG.COLORS.felt); ctx.fillRect(0, 0, Wd, Hd);
+    if (DC.Patterns && CFG.CLOTH && CFG.CLOTH.pattern) DC.Patterns.draw(ctx, Wd, Hd, s, CFG.CLOTH);   // shop cloth pattern (under the wear and mottling)
     function layer(cell, alpha) {
       var w = Math.ceil(Wd / cell) + 2, h = Math.ceil(Hd / cell) + 2, n = canvas(w, h), nx = n.getContext('2d'), id = nx.createImageData(w, h);
       for (var i = 0; i < w * h; i++) { var v = (r() * 255) | 0; id.data[i * 4] = id.data[i * 4 + 1] = id.data[i * 4 + 2] = v; id.data[i * 4 + 3] = 255; }
@@ -837,9 +838,32 @@
   }
 
   // ================================================================== CUE
-  function cueTextures(player, CW) {
+  /* figured wood on the cue butt: W = { type, dark, light } (see meta.js SHOP.cue) */
+  function woodFigure(x, x0, x1, Hh, W, r) {
+    var w = x1 - x0, i, j, y, dk = W.dark || 'rgba(0,0,0,.5)', lt = W.light || 'rgba(255,240,210,.2)';
+    function line(y0, amp, fr, ph, col, lw) { x.strokeStyle = col; x.lineWidth = lw; x.beginPath(); for (j = 0; j <= 40; j++) x[j ? 'lineTo' : 'moveTo'](x0 + w * j / 40, y0 + Math.sin(j * fr + ph) * amp); x.stroke(); }
+    x.save(); x.beginPath(); x.rect(x0, 0, w, Hh); x.clip();
+    var T = W.type;
+    if (T === 'straight' || T === 'ray' || T === 'birdseye') for (i = 0; i < 46; i++) { x.globalAlpha = 0.3 + r() * 0.6; line(r() * Hh, 0.6 + r(), 0.2 + r() * 0.3, r() * 6, r() < 0.7 ? dk : lt, 0.5 + r() * 1.4); }
+    if (T === 'ray') for (i = 0; i < 260; i++) { x.globalAlpha = 0.4 + r() * 0.6; x.fillStyle = lt; x.fillRect(x0 + r() * w, r() * Hh, 3 + r() * 14, 0.7 + r() * 1.3); }
+    if (T === 'birdseye') for (i = 0; i < 300; i++) { var bx = x0 + r() * w, by = r() * Hh, br = 0.7 + r() * 1.4; x.globalAlpha = 0.8;
+      x.fillStyle = dk; x.beginPath(); x.ellipse(bx, by, br * 1.4, br, 0, 0, TAU); x.fill(); x.fillStyle = lt; x.beginPath(); x.ellipse(bx, by, br * 0.5, br * 0.4, 0, 0, TAU); x.fill(); }
+    if (T === 'zebra') for (y = r() * 3; y < Hh; y += 3.5 + r() * 3.5) { x.globalAlpha = 0.7 + r() * 0.3; line(y, 0.8 + r() * 1.2, 0.15 + r() * 0.2, r() * 6, dk, 1.2 + r() * 1.8); }
+    if (T === 'wavy') for (y = 0; y < Hh; y += 2 + r() * 4) { x.globalAlpha = 0.5 + r() * 0.5; line(y, 2 + r() * 3.5, 0.35 + r() * 0.35, r() * 6, r() < 0.75 ? dk : lt, 0.6 + r() * 2.2); }
+    if (T === 'curly') for (var px = x0, k = 0; px < x1; px += 2 + r() * 5, k++) { x.globalAlpha = 0.5 + r() * 0.5; x.fillStyle = k & 1 ? lt : dk;
+      var sl = (r() - 0.5) * 6, bw = 1 + r() * 3; x.beginPath(); x.moveTo(px, 0); x.lineTo(px + bw, 0); x.lineTo(px + bw + sl, Hh); x.lineTo(px + sl, Hh); x.fill(); }
+    if (T === 'burl') for (i = 0; i < 170; i++) { var ex = x0 + r() * w, ey = r() * Hh; x.globalAlpha = 0.5 + r() * 0.5; x.strokeStyle = r() < 0.7 ? dk : lt; x.lineWidth = 0.6 + r();
+      for (j = 0; j < 3; j++) { x.beginPath(); x.ellipse(ex, ey, 1.5 + j * 2 + r() * 2, 1 + j * 1.4 + r(), r() * 3, r() * 2, r() * 2 + 3.5); x.stroke(); }
+      x.fillStyle = dk; x.beginPath(); x.arc(ex, ey, 0.8, 0, TAU); x.fill(); }
+    if (T === 'snake') for (i = 0; i < 200; i++) { var sx = x0 + r() * w, sy = r() * Hh, sw = 4 + r() * 12, sh = 1.5 + r() * 3; x.globalAlpha = 0.85;
+      x.fillStyle = lt; x.beginPath(); x.ellipse(sx, sy, sw + 1.2, sh + 1, (r() - 0.5) * 0.4, 0, TAU); x.fill();
+      x.fillStyle = dk; x.beginPath(); x.ellipse(sx, sy, sw, sh, (r() - 0.5) * 0.4, 0, TAU); x.fill(); }
+    x.restore(); x.globalAlpha = 1;
+  }
+
+  function cueTextures(player, CW, skin) {
     var CFG = DC.CFG, Hh = 64, c = canvas(CW, Hh), x = c.getContext('2d'), m = canvas(CW, Hh), y = m.getContext('2d');
-    var r = rng(77 + player * 13), L = 1.47, i, SK = (DC.SKIN && DC.SKIN.cue && player === 0) ? DC.SKIN.cue : {}, acc = SK.acc || css(player ? CFG.COLORS.p2 : CFG.COLORS.p1);
+    var r = rng(77 + player * 13), L = 1.47, i, SK = skin || ((DC.SKIN && DC.SKIN.cue && player === 0) ? DC.SKIN.cue : {}), acc = SK.acc || css(player ? CFG.COLORS.p2 : CFG.COLORS.p1);
     function X(z) { return z / L * CW; }
     function band(z0, z1, col, rough, metal) {
       x.fillStyle = col; x.fillRect(X(z0), 0, X(z1) - X(z0) + 0.6, Hh);
@@ -857,7 +881,8 @@
     var steel = SK.ring || '#c9cacd';
     band(0.735, 0.742, steel, 0.22, 1); band(0.742, 0.747, '#0e0e0f', 0.3, 0); band(0.747, 0.754, acc, 0.28, 0); band(0.754, 0.759, '#0e0e0f', 0.3, 0); band(0.759, 0.765, steel, 0.22, 1);
     band(0.765, 1.10, SK.butt || '#1f0d07', 0.16, 0);
-    for (i = 0; i < 140; i++) {
+    if (SK.wood) woodFigure(x, X(0.765), X(1.10), Hh, SK.wood, r);
+    for (i = 0; i < (SK.wood ? 30 : 140); i++) {
       x.strokeStyle = 'rgba(' + (r() < 0.5 ? '90,40,18,' : '0,0,0,') + (0.1 + r() * 0.25) + ')'; x.lineWidth = 0.5 + r();
       var wy = r() * Hh, wx = X(0.765) + r() * (X(1.455) - X(0.765));
       x.beginPath(); x.moveTo(wx, wy); x.lineTo(wx + (0.03 + r() * 0.15) * CW, wy + (r() - 0.5) * 2); x.stroke();
@@ -873,6 +898,7 @@
     for (i = X(1.104); i < X(1.396); i += 2) { x.fillStyle = 'rgba(70,70,74,' + (0.25 + r() * 0.3) + ')'; x.fillRect(i, 0, 1, Hh); }
     for (i = 0; i < 5200; i++) { x.fillStyle = 'rgba(215,212,200,' + (0.25 + r() * 0.55) + ')'; x.fillRect(X(1.104) + r() * (X(1.396) - X(1.104)), r() * Hh, 1, 1); }
     band(1.396, 1.402, steel, 0.22, 1); band(1.402, 1.455, SK.butt || '#1f0d07', 0.16, 0);
+    if (SK.wood) woodFigure(x, X(1.402), X(1.455), Hh, SK.wood, r);
     band(1.410, 1.416, acc, 0.28, 0); band(1.441, 1.447, acc, 0.28, 0);
     for (i = 0; i < 8; i++) { var dy = (i + 0.5) * Hh / 8, dxm = X(1.4285); x.fillStyle = '#ead9b0'; x.beginPath(); x.moveTo(dxm - 8, dy); x.lineTo(dxm, dy - 3); x.lineTo(dxm + 8, dy); x.lineTo(dxm, dy + 3); x.fill(); }
     band(1.455, L, '#0b0b0b', 0.85, 0);
@@ -916,5 +942,10 @@
 
   DC.Table = { build: buildTable };
   DC.Balls = { create: createBall };
-  DC.Cue = { build: buildCue };
+  DC.Cue = { build: buildCue,
+    /* shop swatch: the butt half of the cue texture (0.62 m to the end) for a skin */
+    preview: function (skin, w, h) {
+      var t = cueTextures(0, 1024, skin || {}).map, c = canvas(w, h), x = c.getContext('2d'), a = 0.62 / 1.47 * 1024;
+      x.drawImage(t, a, 0, 1024 - a, 64, 0, 0, w, h); return c;
+    } };
 })();

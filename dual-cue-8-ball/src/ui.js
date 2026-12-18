@@ -44,12 +44,18 @@
     });
   };
 
+  var charList = [];
   UI.setCharacters = function (list, opp, mine) {
+    charList = list;
     ['opponentSel', 'characterSel'].forEach(function (id, k) {
-      $(id).innerHTML = list.map(function (c) { return '<option value="' + c.id + '">' + c.name + '</option>'; }).join('');
+      $(id).innerHTML = list.map(function (c) {
+        var own = !DC.Meta || DC.Meta.owns('opp', c.id);
+        return '<option value="' + c.id + '"' + (own ? '' : ' disabled') + '>' + c.name + (own ? '' : ' (locked, see shop)') + '</option>';
+      }).join('');
       $(id).value = k ? mine : opp;
     });
   };
+  UI.refreshChars = function () { UI.setCharacters(charList, $('opponentSel').value, $('characterSel').value); };
   UI.setNames = function (n0, n1, tag0, tag1) {
     $('name0').textContent = n0; $('name1').textContent = n1;
     if (tag0) $('panel0').querySelector('.tag').textContent = tag0;
@@ -129,18 +135,21 @@
     var box = $('shopItems'); box.innerHTML = '';
     var stats = null;
     M.SHOP[shopCat].forEach(function (it) {
-      var d = document.createElement('div'), own = M.owns(shopCat, it.id), eq = M.equipped(shopCat) === it.id;
+      var d = document.createElement('div'), own = M.owns(shopCat, it.id), eq = shopCat === 'opp' ? settings.opponent === it.id : M.equipped(shopCat) === it.id;
       d.className = 'item' + (eq ? ' eq' : '');
       var sw = document.createElement('div'); sw.className = 'sw';
-      if (shopCat === 'cloth') sw.style.background = hex(it.color);
-      else if (shopCat === 'balls') sw.style.background = it.style === 'stripe'
+      if (shopCat === 'cloth') {
+        var cv = document.createElement('canvas'); cv.width = 240; cv.height = 92; var cx = cv.getContext('2d');
+        cx.fillStyle = hex(it.color); cx.fillRect(0, 0, 240, 92); if (DC.Patterns) DC.Patterns.draw(cx, 240, 92, 300, it); sw.appendChild(cv);
+      } else if (shopCat === 'balls') sw.style.background = it.style === 'stripe'
         ? 'linear-gradient(90deg,' + hex(it.red) + ' 0 50%,' + hex(it.yellow) + ' 50%), linear-gradient(#f3efe2,#f3efe2)'
         : 'linear-gradient(90deg,' + hex(it.red) + ' 0 50%,' + hex(it.yellow) + ' 50%)';
-      else { var s = it.skin; sw.style.background = 'linear-gradient(90deg,' + (s.shaft || '#ddb980') + ' 0 45%,' + (s.ring || '#c9cacd') + ' 45% 48%,' + (s.acc || '#ff3b47') + ' 48% 52%,' + (s.butt || '#1f0d07') + ' 52% 75%,' + (s.wrap || '#17171a') + ' 75%)'; }
+      else if (shopCat === 'opp') { sw.className = 'sw opp'; var im = document.createElement('img'); im.src = it.img; im.alt = it.name; sw.appendChild(im); }
+      else if (DC.Cue && DC.Cue.preview) sw.appendChild(DC.Cue.preview(it.skin, 360, 46));
       if (shopCat === 'balls' && it.style === 'stripe') sw.style.backgroundSize = '100% 40%, 100% 100%', sw.style.backgroundRepeat = 'no-repeat', sw.style.backgroundPosition = 'center, center';
       var t = document.createElement('b'); t.textContent = it.name;
-      var locked = !own && it.wins && M.wins < it.wins;
-      var p = document.createElement('i'); p.textContent = eq ? 'Equipped' : own ? 'Owned' : locked ? ('Unlocks at ' + it.wins + ' wins (' + M.wins + ' so far) · ' + it.price + ' points') : (it.price + ' points');
+      var why = M.lockReason(shopCat, it), locked = !!why;
+      var p = document.createElement('i'); p.textContent = eq ? (shopCat === 'opp' ? 'Your opponent' : 'Equipped') : own ? 'Owned' : locked ? (why + ' · ' + it.price + ' points') : (it.price + ' points');
       if (shopCat === 'cue') {
         var stats = document.createElement('div'); stats.className = 'stats3';
         [['Power', it.power], ['Accuracy', it.acc], ['Spin', it.spin]].forEach(function (s) {
@@ -153,6 +162,7 @@
       btn.textContent = eq ? 'In use' : own ? 'Equip' : locked ? 'Locked' : 'Buy'; btn.disabled = eq || locked || (!own && M.points < it.price);
       btn.onclick = function () {
         if (!own) { if (!M.buy(shopCat, it.id)) { $('shopMsg').textContent = 'Not enough points yet.'; return; } }
+        if (shopCat === 'opp') { UI.refreshChars(); $('opponentSel').value = it.id; $('opponentSel').dispatchEvent(new Event('change')); UI.renderShop(onEquip); return; }
         M.equip(shopCat, it.id); if (onEquip) onEquip();
       };
       d.appendChild(sw); d.appendChild(t); if (stats) d.appendChild(stats); d.appendChild(p); d.appendChild(btn); box.appendChild(d); stats = null;
