@@ -59,11 +59,13 @@
   var tA = new V3(), tB = new V3(), tC = new V3(), tQ = new THREE.Quaternion(), tQ2 = new THREE.Quaternion();
   var lim = { halfX: 3, halfZ: 3, maxY: 2.6 };
   var autoAi = null;
+  function cueStats() { return DC.Meta ? DC.Meta.cueStats() : { power: 1, spin: 1, jitter: 0.005, guide: 1 }; }
   var oppState = '', oppStroke = 0, localStrokeHide = 0, whack = null, countShown = 9, flash = 0, fxLightT = 0, hudT = 0;
 
   // ================================================================== boot
   function boot() {
     UI.init(handlers);
+    UI.initMeta({ click: function () { au('init'); au('ui', 'click'); }, equip: function () { UI.loading('Setting up your table…'); setTimeout(function () { location.reload(); }, 60); } });
     UI.setCharacters(CHARS, validChar(settings.opponent), validChar(settings.character));
     R = DC.Render.create(canvas, { quality: settings.quality });
     scene = new THREE.Scene(); scene.background = new THREE.Color(0x050403);
@@ -205,9 +207,13 @@
   function doStrike(p, s) {
     if (!canShoot(p)) return;
     var cb = cueBallOf(p), m = CFG.MAX_TIP_OFFSET;
+    m *= 1.2;   // the best cues give up to 20 % more english
     var tx = clamp(s.tipX || 0, -m, m), ty = clamp(s.tipY || 0, -m, m), n = Math.hypot(s.dirX, s.dirZ) || 1;
     cb.lastShooter = p; G.lastStriker = p; G.stats.shots[p]++;
-    world.strike(cb, { dirX: s.dirX / n, dirZ: s.dirZ / n, speed: clamp(s.speed, CFG.MIN_SHOT_SPEED, CFG.MAX_SHOT_SPEED), tipX: tx, tipY: ty });
+    // physics caps the tip offset at CFG.MAX_TIP_OFFSET; lift that cap for this strike so better cues really give more english
+    var baseTip = CFG.MAX_TIP_OFFSET; CFG.MAX_TIP_OFFSET = m;
+    try { world.strike(cb, { dirX: s.dirX / n, dirZ: s.dirZ / n, speed: clamp(s.speed, CFG.MIN_SHOT_SPEED, CFG.MAX_SHOT_SPEED * 1.1), tipX: tx, tipY: ty }); }
+    finally { CFG.MAX_TIP_OFFSET = baseTip; }
     emit({ k: 'strike', p: p, v: s.speed });
     net.sendT = 0; net.wasMoving = 0.4;
   }
@@ -424,9 +430,9 @@
         G.chargeT += dt; var r = Math.min(1, G.chargeT / CFG.CHARGE_SECONDS); G.charge[p] = r; au('setCharge', r);
         if (!input.held) {
           G.charging = false; input.consumed = true; au('setCharge', null);
-          var a = G.aim[p], m = CFG.MAX_TIP_OFFSET;
+          var CS = cueStats(), a = G.aim[p] + (Math.random() + Math.random() + Math.random() - 1.5) * CS.jitter * (0.4 + r), m = CFG.MAX_TIP_OFFSET * CS.spin;
           var shot = { t: 0, dur: 0.085, dirX: Math.cos(a), dirZ: Math.sin(a), tipX: t.x * m, tipY: t.y * m,
-                       speed: lerp(CFG.MIN_SHOT_SPEED, CFG.MAX_SHOT_SPEED, Math.pow(r, 1.5)), from: r };
+                       speed: lerp(CFG.MIN_SHOT_SPEED, CFG.MAX_SHOT_SPEED * CS.power, Math.pow(r, 1.5)), from: r };
           G.stroke = shot;
           if (!G.auth && session) session.send('in', { k: 'strike', a: a, v: shot.speed, tx: shot.tipX, ty: shot.tipY });
         }
@@ -453,7 +459,7 @@
     var p = G.local;
     if (!canShoot(p) || G.stroke || paused) { guide.set(null); return; }
     var cb = cueBallOf(p), a = G.aim[p];
-    var hit = world.raycast(cb.x, cb.z, Math.cos(a), Math.sin(a), { ignore: cb, maxDist: 3.2 });
+    var CS = cueStats(), hit = world.raycast(cb.x, cb.z, Math.cos(a), Math.sin(a), { ignore: cb, maxDist: 1.2 + 2.0 * CS.guide });
     if (!hit || hit.kind === 'none') { guide.set(null); return; }
     var col = [1, 1, 1];
     if (hit.kind === 'ball' && hit.ball) {
@@ -461,7 +467,7 @@
       var legal = on8 ? t === 'eight' : t === TYPE_OF[p];
       col = legal ? [0.35, 1.5, 0.6] : (t === 'eight' || t === TYPE_OF[1 - p] ? [1.6, 0.3, 0.25] : [1, 1, 1]);
     }
-    guide.set({ x: cb.x, z: cb.z, hit: hit, color: col, power: G.charge[p] }, timeNow);
+    guide.set({ x: cb.x, z: cb.z, hit: hit, color: col, power: G.charge[p], len: CS.guide }, timeNow);
   }
 
   // ================================================================== computer opponent glue
@@ -660,15 +666,44 @@
     if (ev.ok) detail = won ? 'The 8 ball dropped into your marked pocket.' : 'Your rival sank the 8 ball in their marked pocket.';
     else if (ev.early) detail = mineShot ? 'You potted the 8 ball before clearing your colour.' : 'Your rival potted the 8 ball too early, so the match is yours.';
     else detail = mineShot ? 'You sank the 8 ball in the wrong pocket.' : 'Your rival sank the 8 ball in the wrong pocket, so the match is yours.';
-    var t = Math.max(0, G.time | 0);
+    var t = Math.max(0, G.time | 0), res = DC.Meta ? DC.Meta.finish({ won: won, time: t, shots: G.stats.shots[me] || 0, level: settings.difficulty, online: G.kind !== 'cpu', name: G.names[me] }) : null;
+    if (res) { detail += ' +' + res.earned + ' points (' + res.parts.map(function (p) { return p[0] + ' ' + p[1]; }).join(', ') + ').' + (res.rank ? ' Leaderboard: #' + res.rank + '.' : ''); UI.refreshPoints(); }
     UI.showWin({ won: won, title: won ? 'You win' : G.names[ev.w] + ' wins', detail: detail,
-      stats: [{ v: ((t / 60) | 0) + ':' + ('0' + (t % 60)).slice(-2), l: 'Time' }, { v: G.potted[me] + '/7', l: 'Your balls' }, { v: G.stats.shots[me] || '–', l: 'Shots' }],
+      stats: [{ v: ((t / 60) | 0) + ':' + ('0' + (t % 60)).slice(-2), l: 'Time' }, { v: G.stats.shots[me] || '–', l: 'Shots' }, { v: res ? '+' + res.earned : '–', l: 'Points' }],
       againLabel: G.kind === 'guest' ? 'Ask for a rematch' : 'Play again' });
     if (document.exitPointerLock) document.exitPointerLock();
     if (bar) bar.setDim(0.75);
   }
 
   // ================================================================== camera
+  // The camera may never enter a character: the opponent's body is the polyline pelvis -> chest -> head (it follows the
+  // torso when they bend over the table), each sample a vertical capsule down to the floor with a radius from the
+  // model width. The camera is pushed out horizontally from every sample it is below the top of.
+  var bodyBox = new THREE.Box3(), headP = new V3(), pelP = new V3(), chestP = new V3(), sP = new V3(), oppRad = 0, oppRadFor = null;
+  function pushOut(p, c, r, top) {
+    if (p.y > top) return;
+    var dx = p.x - c.x, dz = p.z - c.z, d = Math.hypot(dx, dz);
+    if (d >= r) return;
+    if (d < 1e-4) { dx = camLook.x - c.x; dz = camLook.z - c.z; d = Math.hypot(dx, dz); if (d < 1e-4) { dx = 1; dz = 0; d = 1; } dx = -dx; dz = -dz; }
+    p.x = c.x + dx / d * r; p.z = c.z + dz / d * r;
+  }
+  function keepOutOfBodies(p) {
+    if (!opp || !opp.group.visible) return;
+    if (oppRadFor !== opp) {
+      bodyBox.setFromObject(opp.group); var sz = bodyBox.getSize(tC);
+      oppRad = clamp(Math.min(sz.x, sz.z) * 0.5 + 0.12, 0.32, 0.6); oppRadFor = opp;
+    }
+    var N = opp.rig && opp.rig.nodes;
+    opp.getHeadPosition(headP);
+    if (N && N.pelvis && N.chest) { N.pelvis.node.getWorldPosition(pelP); N.chest.node.getWorldPosition(chestP); }
+    else { pelP.copy(headP); chestP.copy(headP); }
+    for (var pass = 0; pass < 2; pass++) {
+      for (var i = 0; i <= 8; i++) {
+        if (i <= 4) sP.lerpVectors(pelP, chestP, i / 4); else sP.lerpVectors(chestP, headP, (i - 4) / 4);
+        pushOut(p, sP, i === 8 ? Math.min(oppRad, 0.45) : oppRad, sP.y + (i === 8 ? 0.23 : 0.25));
+      }
+    }
+  }
   function updateCamera(dt) {
     var lam = 2.2, tp = tA, tl = tB;
     if (!G || mode !== 'play') {
@@ -691,6 +726,7 @@
     tp.x = clamp(tp.x, -lim.halfX, lim.halfX); tp.z = clamp(tp.z, -lim.halfZ, lim.halfZ); tp.y = Math.min(tp.y, lim.maxY);
     var k = 1 - Math.exp(-lam * dt);
     camPos.lerp(tp, k); camLook.lerp(tl, k);
+    keepOutOfBodies(camPos);
     camera.position.copy(camPos);
     if (shake > 0.002) camera.position.add(tC.set((Math.random() - 0.5), (Math.random() - 0.5), (Math.random() - 0.5)).multiplyScalar(shake * 0.035));
     camera.lookAt(camLook);

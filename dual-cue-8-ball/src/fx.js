@@ -91,9 +91,10 @@
         main.material.map.offset.x = -time * 1.6;
         ring.visible = true; ring.position.set(h.x, y, h.z); ring.material.color.setRGB(1.3, 1.3, 1.3);
         if (h.kind === 'ball' && h.ball) {
-          place(tgt, h.ball.x, h.ball.z, h.ball.x + h.targetDirX * 0.5, h.ball.z + h.targetDirZ * 0.5, 0.014, s.color, 1.5);
+          var gl = s.len == null ? 1 : s.len;
+          place(tgt, h.ball.x, h.ball.z, h.ball.x + h.targetDirX * 0.5 * gl, h.ball.z + h.targetDirZ * 0.5 * gl, 0.014, s.color, 1.5);
           tgt.material.map.offset.x = -time * 2.2;
-          place(defl, h.x, h.z, h.x + h.cueDirX * 0.24, h.z + h.cueDirZ * 0.24, 0.008, [1, 1, 1], 0.7);
+          place(defl, h.x, h.z, h.x + h.cueDirX * 0.24 * gl, h.z + h.cueDirZ * 0.24 * gl, 0.008, [1, 1, 1], 0.7);
         } else if (h.kind === 'cushion') {
           tgt.visible = false;
           place(defl, h.x, h.z, h.x + h.cueDirX * 0.45, h.z + h.cueDirZ * 0.45, 0.009, [1, 1, 1], 0.8);
@@ -103,14 +104,14 @@
   }
 
   // ------------------------------------------------------------------ minimap
-  var COL = { red: '#e8222f', yellow: '#f5c61c', eight: '#111', cue1: '#fff', cue2: '#fff' };
+  var COL = { red: '#' + ('00000' + CFG.COLORS.red.toString(16)).slice(-6), yellow: '#' + ('00000' + CFG.COLORS.yellow.toString(16)).slice(-6), eight: '#111', cue1: '#fff', cue2: '#fff' };
   function drawMinimap(ctx, s) {
     var W = ctx.canvas.width, H = ctx.canvas.height, hx = CFG.OUTER_HALF_X, hz = CFG.OUTER_HALF_Z;
     var k = Math.min((W - 12) / (2 * hx), (H - 12) / (2 * hz));
     function X(x) { return W / 2 + x * k; } function Z(z) { return H / 2 + z * k; }
     ctx.clearRect(0, 0, W, H);
     ctx.fillStyle = '#3a2416'; rr(ctx, X(-hx), Z(-hz), 2 * hx * k, 2 * hz * k, 7); ctx.fill();
-    ctx.fillStyle = '#12704f'; ctx.fillRect(X(-CFG.L / 2), Z(-CFG.W / 2), CFG.L * k, CFG.W * k);
+    ctx.fillStyle = '#' + ('00000' + CFG.COLORS.felt.toString(16)).slice(-6); ctx.fillRect(X(-CFG.L / 2), Z(-CFG.W / 2), CFG.L * k, CFG.W * k);
     CFG.geometry.pockets.forEach(function (p) {
       ctx.beginPath(); ctx.arc(X(p.x), Z(p.z), p.r * k * 0.9, 0, 6.2832); ctx.fillStyle = '#050505'; ctx.fill();
       for (var pl = 0; pl < 2; pl++) if (s.finalPocket[pl] === p.index) {

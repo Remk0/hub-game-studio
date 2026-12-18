@@ -767,6 +767,9 @@
     var isCue = type === 'cue1' || type === 'cue2';
     var base = type === 'red' ? CFG.COLORS.red : type === 'yellow' ? CFG.COLORS.yellow : type === 'eight' ? CFG.COLORS.eight : CFG.COLORS.cue;
     ctx.fillStyle = css(base); ctx.fillRect(0, 0, Wd, Hd);
+    if (DC.SKIN && DC.SKIN.ballStyle === 'stripe' && (type === 'red' || type === 'yellow')) {
+      ctx.fillStyle = '#f3efe2'; ctx.fillRect(0, 0, Wd, Hd * 0.30); ctx.fillRect(0, Hd * 0.70, Wd, Hd * 0.30);
+    }
     var img = ctx.getImageData(0, 0, Wd, Hd), d = img.data;
     if (isCue) {
       var pc = new THREE.Color(type === 'cue1' ? CFG.COLORS.p1 : CFG.COLORS.p2), hsl = {}; pc.getHSL(hsl);
@@ -836,7 +839,7 @@
   // ================================================================== CUE
   function cueTextures(player, CW) {
     var CFG = DC.CFG, Hh = 64, c = canvas(CW, Hh), x = c.getContext('2d'), m = canvas(CW, Hh), y = m.getContext('2d');
-    var r = rng(77 + player * 13), L = 1.47, i, acc = css(player ? CFG.COLORS.p2 : CFG.COLORS.p1);
+    var r = rng(77 + player * 13), L = 1.47, i, SK = (DC.SKIN && DC.SKIN.cue && player === 0) ? DC.SKIN.cue : {}, acc = SK.acc || css(player ? CFG.COLORS.p2 : CFG.COLORS.p1);
     function X(z) { return z / L * CW; }
     function band(z0, z1, col, rough, metal) {
       x.fillStyle = col; x.fillRect(X(z0), 0, X(z1) - X(z0) + 0.6, Hh);
@@ -845,15 +848,15 @@
     band(0, L, '#000', 0.5, 0);
     band(0, 0.0042, '#3d72b8', 0.95, 0); band(0.0042, 0.007, '#5d3f29', 0.8, 0); band(0.007, 0.032, '#f3eee0', 0.3, 0);
     var g = x.createLinearGradient(X(0.032), 0, X(0.735), 0); g.addColorStop(0, '#e6c996'); g.addColorStop(1, '#d9b47a');
-    band(0.032, 0.735, '#ddb980', 0.4, 0); x.fillStyle = g; x.fillRect(X(0.032), 0, X(0.735) - X(0.032), Hh);
-    for (i = 0; i < 90; i++) {
+    band(0.032, 0.735, SK.shaft || '#ddb980', 0.4, 0); if (!SK.shaft) { x.fillStyle = g; x.fillRect(X(0.032), 0, X(0.735) - X(0.032), Hh); }
+    for (i = 0; i < (SK.grain === false ? 0 : 90); i++) {
       x.strokeStyle = 'rgba(120,80,30,' + (0.05 + r() * 0.13) + ')'; x.lineWidth = 0.5 + r();
       var gy = r() * Hh, gx0 = X(0.032) + r() * (X(0.735) - X(0.032)), gl = (0.05 + r() * 0.3) * CW;
       x.beginPath(); x.moveTo(gx0, gy); x.lineTo(Math.min(X(0.735), gx0 + gl), gy + (r() - 0.5) * 1.5); x.stroke();
     }
-    var steel = '#c9cacd';
+    var steel = SK.ring || '#c9cacd';
     band(0.735, 0.742, steel, 0.22, 1); band(0.742, 0.747, '#0e0e0f', 0.3, 0); band(0.747, 0.754, acc, 0.28, 0); band(0.754, 0.759, '#0e0e0f', 0.3, 0); band(0.759, 0.765, steel, 0.22, 1);
-    band(0.765, 1.10, '#1f0d07', 0.16, 0);
+    band(0.765, 1.10, SK.butt || '#1f0d07', 0.16, 0);
     for (i = 0; i < 140; i++) {
       x.strokeStyle = 'rgba(' + (r() < 0.5 ? '90,40,18,' : '0,0,0,') + (0.1 + r() * 0.25) + ')'; x.lineWidth = 0.5 + r();
       var wy = r() * Hh, wx = X(0.765) + r() * (X(1.455) - X(0.765));
@@ -866,10 +869,10 @@
       x.fillStyle = '#e2c48f'; x.beginPath(); x.moveTo(X(1.094), yc - 4.8); x.lineTo(X(0.85), yc); x.lineTo(X(1.094), yc + 4.8); x.fill();
     }
     band(1.094, 1.098, acc, 0.28, 0); band(1.098, 1.104, steel, 0.22, 1);
-    band(1.104, 1.396, '#17171a', 0.88, 0);
+    band(1.104, 1.396, SK.wrap || '#17171a', 0.88, 0);
     for (i = X(1.104); i < X(1.396); i += 2) { x.fillStyle = 'rgba(70,70,74,' + (0.25 + r() * 0.3) + ')'; x.fillRect(i, 0, 1, Hh); }
     for (i = 0; i < 5200; i++) { x.fillStyle = 'rgba(215,212,200,' + (0.25 + r() * 0.55) + ')'; x.fillRect(X(1.104) + r() * (X(1.396) - X(1.104)), r() * Hh, 1, 1); }
-    band(1.396, 1.402, steel, 0.22, 1); band(1.402, 1.455, '#1f0d07', 0.16, 0);
+    band(1.396, 1.402, steel, 0.22, 1); band(1.402, 1.455, SK.butt || '#1f0d07', 0.16, 0);
     band(1.410, 1.416, acc, 0.28, 0); band(1.441, 1.447, acc, 0.28, 0);
     for (i = 0; i < 8; i++) { var dy = (i + 0.5) * Hh / 8, dxm = X(1.4285); x.fillStyle = '#ead9b0'; x.beginPath(); x.moveTo(dxm - 8, dy); x.lineTo(dxm, dy - 3); x.lineTo(dxm + 8, dy); x.lineTo(dxm, dy + 3); x.fill(); }
     band(1.455, L, '#0b0b0b', 0.85, 0);

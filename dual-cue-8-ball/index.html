@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dual Cue 8 Ball</title>
-<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="styles.css?v=1797636258">
 </head>
 <body>
 <canvas id="view"></canvas>
@@ -40,6 +40,7 @@
     <p class="kicker">Two cue balls · one table · no turns</p>
     <h1>Dual Cue <em>8 Ball</em></h1>
     <label class="row">Your name <input id="nameInput" maxlength="14" autocomplete="off" spellcheck="false"></label>
+    <div class="metarow"><span class="pts"><b id="ptsOut">0</b> points</span><button id="btnShop" class="ghost">Shop</button><button id="btnBoard" class="ghost">Leaderboard</button></div>
     <div class="buttons">
       <button id="btnCpu" class="primary">Play the computer</button>
       <button id="btnOnline">Play a friend online</button>
@@ -50,7 +51,7 @@
     </div>
     <div class="grid">
       <label>Difficulty
-        <select id="difficulty"><option value="easy">Easy</option><option value="normal" selected>Normal</option><option value="hard">Hard</option><option value="expert">Expert</option></select>
+        <select id="difficulty"><option value="beginner">Beginner</option><option value="easy">Easy</option><option value="normal" selected>Normal</option><option value="hard">Hard</option><option value="expert">Expert</option><option value="master">Master</option><option value="legend">Legend</option></select>
       </label>
       <label>Graphics
         <select id="quality"><option value="low">Low</option><option value="medium" selected>Medium</option><option value="high">High</option></select>
@@ -89,6 +90,27 @@
   </div>
 </section>
 
+<section id="shop" class="overlay hidden">
+  <div class="card wide">
+    <div class="shophead"><h2>Shop</h2><span class="pts"><b id="ptsShop">0</b> points</span></div>
+    <div class="tabs" id="shopTabs"><button data-cat="cue" class="on">Cues</button><button data-cat="cloth">Table cloth</button><button data-cat="balls">Ball sets</button></div>
+    <div class="items" id="shopItems"></div>
+    <p class="msg" id="shopMsg">Win games to earn points. Equipping an item reloads the table.</p>
+    <button id="btnShopBack" class="ghost">Back</button>
+  </div>
+</section>
+
+<section id="board" class="overlay hidden">
+  <div class="card wide">
+    <h2>Leaderboard</h2>
+    <div class="tabs" id="boardLevels"></div>
+    <div class="tabs small" id="boardSort"><button data-by="time" class="on">Fastest win</button><button data-by="shots">Fewest shots</button></div>
+    <table class="lb"><thead><tr><th>#</th><th>Player</th><th>Time</th><th>Shots</th><th>Level</th><th>Points</th></tr></thead><tbody id="boardRows"></tbody></table>
+    <p class="msg">Only wins count. Points per win: 100 × level, plus a speed bonus under 4 minutes and an accuracy bonus under 30 shots.</p>
+    <button id="btnBoardBack" class="ghost">Back</button>
+  </div>
+</section>
+
 <section id="pause" class="overlay hidden">
   <div class="card small">
     <h2>Paused</h2>
@@ -124,23 +146,24 @@
 <script src="lib/UnrealBloomPass.js"></script>
 <script src="lib/peerjs.min.js"></script>
 <script src="lib/GLTFLoader.js"></script>
-<script src="models/bitterbal.js"></script>
-<script src="models/geese.js"></script>
-<script src="models/shark.js"></script>
-<script src="models/automaton.js"></script>
-<script src="models/sloth.js"></script>
-<script src="src/config.js"></script>
-<script src="src/render.js"></script>
-<script src="src/physics.js"></script>
-<script src="src/audio.js"></script>
-<script src="src/table.js"></script>
-<script src="src/bar.js"></script>
-<script src="src/characters.js"></script>
-<script src="src/ai.js"></script>
-<script src="src/net.js"></script>
-<script src="src/ui.js"></script>
-<script src="src/fx.js"></script>
-<script src="src/fur.js"></script>
-<script src="src/game.js"></script>
+<script src="models/bitterbal.js?v=1797636258"></script>
+<script src="models/geese.js?v=1797636258"></script>
+<script src="models/shark.js?v=1797636258"></script>
+<script src="models/automaton.js?v=1797636258"></script>
+<script src="models/sloth.js?v=1797636258"></script>
+<script src="src/config.js?v=1797636258"></script>
+<script src="src/render.js?v=1797636258"></script>
+<script src="src/meta.js?v=1797636258"></script>
+<script src="src/physics.js?v=1797636258"></script>
+<script src="src/audio.js?v=1797636258"></script>
+<script src="src/table.js?v=1797636258"></script>
+<script src="src/bar.js?v=1797636258"></script>
+<script src="src/characters.js?v=1797636258"></script>
+<script src="src/ai.js?v=1797636258"></script>
+<script src="src/net.js?v=1797636258"></script>
+<script src="src/ui.js?v=1797636258"></script>
+<script src="src/fx.js?v=1797636258"></script>
+<script src="src/fur.js?v=1797636258"></script>
+<script src="src/game.js?v=1797636258"></script>
 </body>
 </html>

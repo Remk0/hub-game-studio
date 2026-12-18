@@ -14,10 +14,13 @@
   var DC = (window.DC = window.DC || {}), CFG = DC.CFG;
 
   var LEVELS = {
+    beginner: { aimErr: 0.070, powErr: 0.35, think: [2.0, 3.2], charge: [0.6, 1.1], sims: 0,  pick: 6, whack: 0.05, rest: [1.4, 2.6] },
     easy:   { aimErr: 0.040, powErr: 0.25, think: [1.5, 2.6], charge: [0.55, 1.0], sims: 0,  pick: 4, whack: 0.12, rest: [1.0, 2.0] },
     normal: { aimErr: 0.020, powErr: 0.16, think: [0.9, 1.7], charge: [0.45, 0.9], sims: 0,  pick: 2, whack: 0.30, rest: [0.6, 1.3] },
     hard:   { aimErr: 0.009, powErr: 0.10, think: [0.6, 1.1], charge: [0.40, 0.8], sims: 10, pick: 1, whack: 0.55, rest: [0.4, 0.9] },
-    expert: { aimErr: 0.0035, powErr: 0.05, think: [0.35, 0.7], charge: [0.35, 0.7], sims: 24, pick: 1, whack: 0.80, rest: [0.25, 0.6] }
+    expert: { aimErr: 0.0035, powErr: 0.05, think: [0.35, 0.7], charge: [0.35, 0.7], sims: 24, pick: 1, whack: 0.80, rest: [0.25, 0.6] },
+    master: { aimErr: 0.0018, powErr: 0.035, think: [0.25, 0.5], charge: [0.3, 0.6], sims: 36, pick: 1, whack: 0.90, rest: [0.18, 0.45] },
+    legend: { aimErr: 0.0008, powErr: 0.02, think: [0.15, 0.35], charge: [0.25, 0.5], sims: 52, pick: 1, whack: 1.0, rest: [0.1, 0.3] }
   };
   function rnd(a, b) { return a + Math.random() * (b - a); }
   function gauss() { return (Math.random() + Math.random() + Math.random() + Math.random() - 2) * 0.866; }   // ~N(0,1)

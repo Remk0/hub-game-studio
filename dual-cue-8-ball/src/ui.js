@@ -119,5 +119,73 @@
     $('loading').classList.remove('done'); $('loadingMsg').textContent = msg;
   };
 
+  // ---- points, shop and leaderboard
+  function hex(n) { return '#' + ('00000' + n.toString(16)).slice(-6); }
+  UI.refreshPoints = function () { var p = DC.Meta ? DC.Meta.points : 0; $('ptsOut').textContent = p; $('ptsShop').textContent = p; };
+  var shopCat = 'cue';
+  UI.renderShop = function (onEquip) {
+    var M = DC.Meta; UI.refreshPoints();
+    [].forEach.call($('shopTabs').children, function (b) { b.classList.toggle('on', b.dataset.cat === shopCat); });
+    var box = $('shopItems'); box.innerHTML = '';
+    var stats = null;
+    M.SHOP[shopCat].forEach(function (it) {
+      var d = document.createElement('div'), own = M.owns(shopCat, it.id), eq = M.equipped(shopCat) === it.id;
+      d.className = 'item' + (eq ? ' eq' : '');
+      var sw = document.createElement('div'); sw.className = 'sw';
+      if (shopCat === 'cloth') sw.style.background = hex(it.color);
+      else if (shopCat === 'balls') sw.style.background = it.style === 'stripe'
+        ? 'linear-gradient(90deg,' + hex(it.red) + ' 0 50%,' + hex(it.yellow) + ' 50%), linear-gradient(#f3efe2,#f3efe2)'
+        : 'linear-gradient(90deg,' + hex(it.red) + ' 0 50%,' + hex(it.yellow) + ' 50%)';
+      else { var s = it.skin; sw.style.background = 'linear-gradient(90deg,' + (s.shaft || '#ddb980') + ' 0 45%,' + (s.ring || '#c9cacd') + ' 45% 48%,' + (s.acc || '#ff3b47') + ' 48% 52%,' + (s.butt || '#1f0d07') + ' 52% 75%,' + (s.wrap || '#17171a') + ' 75%)'; }
+      if (shopCat === 'balls' && it.style === 'stripe') sw.style.backgroundSize = '100% 40%, 100% 100%', sw.style.backgroundRepeat = 'no-repeat', sw.style.backgroundPosition = 'center, center';
+      var t = document.createElement('b'); t.textContent = it.name;
+      var locked = !own && it.wins && M.wins < it.wins;
+      var p = document.createElement('i'); p.textContent = eq ? 'Equipped' : own ? 'Owned' : locked ? ('Unlocks at ' + it.wins + ' wins (' + M.wins + ' so far) · ' + it.price + ' points') : (it.price + ' points');
+      if (shopCat === 'cue') {
+        var stats = document.createElement('div'); stats.className = 'stats3';
+        [['Power', it.power], ['Accuracy', it.acc], ['Spin', it.spin]].forEach(function (s) {
+          var r = document.createElement('div'); r.className = 'srow';
+          var l = document.createElement('span'); l.textContent = s[0]; var bar = document.createElement('span'); bar.className = 'bar';
+          var f = document.createElement('span'); f.style.width = (s[1] * 10) + '%'; bar.appendChild(f); r.appendChild(l); r.appendChild(bar); stats.appendChild(r);
+        });
+      }
+      var btn = document.createElement('button');
+      btn.textContent = eq ? 'In use' : own ? 'Equip' : locked ? 'Locked' : 'Buy'; btn.disabled = eq || locked || (!own && M.points < it.price);
+      btn.onclick = function () {
+        if (!own) { if (!M.buy(shopCat, it.id)) { $('shopMsg').textContent = 'Not enough points yet.'; return; } }
+        M.equip(shopCat, it.id); if (onEquip) onEquip();
+      };
+      d.appendChild(sw); d.appendChild(t); if (stats) d.appendChild(stats); d.appendChild(p); d.appendChild(btn); box.appendChild(d); stats = null;
+    });
+  };
+  var boardLvl = 'all', boardBy = 'time';
+  UI.renderBoard = function () {
+    var M = DC.Meta, lv = $('boardLevels');
+    if (!lv.children.length) {
+      [{ id: 'all', name: 'All' }].concat(M.LEVELS, [{ id: 'online', name: 'Online' }]).forEach(function (L) {
+        var b = document.createElement('button'); b.textContent = L.name; b.dataset.lvl = L.id;
+        b.onclick = function () { boardLvl = L.id; UI.renderBoard(); }; lv.appendChild(b);
+      });
+      [].forEach.call($('boardSort').children, function (b) { b.onclick = function () { boardBy = b.dataset.by; UI.renderBoard(); }; });
+    }
+    [].forEach.call(lv.children, function (b) { b.classList.toggle('on', b.dataset.lvl === boardLvl); });
+    [].forEach.call($('boardSort').children, function (b) { b.classList.toggle('on', b.dataset.by === boardBy); });
+    var rows = M.board(boardLvl, boardBy), tb = $('boardRows'); tb.innerHTML = '';
+    if (!rows.length) { var tr = document.createElement('tr'); var td = document.createElement('td'); td.colSpan = 6; td.textContent = 'No wins yet. Beat the computer to get on the board.'; tr.appendChild(td); tb.appendChild(tr); return; }
+    rows.forEach(function (r, i) {
+      var tr = document.createElement('tr'), lvl = r.level === 'online' ? 'Online' : M.level(r.level).name;
+      [i + 1, r.name, ((r.time / 60) | 0) + ':' + ('0' + (r.time % 60)).slice(-2), r.shots, lvl, r.points].forEach(function (v) { var td = document.createElement('td'); td.textContent = v; tr.appendChild(td); });
+      tb.appendChild(tr);
+    });
+  };
+  UI.initMeta = function (h) {
+    [].forEach.call($('shopTabs').children, function (b) { b.onclick = function () { shopCat = b.dataset.cat; UI.renderShop(h.equip); }; });
+    $('btnShop').onclick = function () { if (h.click) h.click(); UI.hide('menu'); UI.show('shop'); UI.renderShop(h.equip); };
+    $('btnBoard').onclick = function () { if (h.click) h.click(); UI.hide('menu'); UI.show('board'); UI.renderBoard(); };
+    $('btnShopBack').onclick = function () { UI.hide('shop'); UI.show('menu'); UI.refreshPoints(); };
+    $('btnBoardBack').onclick = function () { UI.hide('board'); UI.show('menu'); };
+    UI.refreshPoints();
+  };
+
   DC.UI = UI;
 })();
