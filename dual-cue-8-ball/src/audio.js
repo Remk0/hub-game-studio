@@ -387,13 +387,15 @@
     }
 
     // comic cue-on-skull whack. lead = seconds of whoosh before the impact (default 0.12; 0 = impact now).
-    function whack(pan, lead, delay) {
+    // style: shop whack effect id; anything but 'thud' swaps the impact for that effect's own sound (the whoosh stays).
+    function whack(pan, lead, delay, style) {
       if (!live()) return;
       var t = T(delay), L = clamp(num(lead, 0.12), 0, 1.5), tb = t + L, p = num(pan, 0), q, tk, f, pp;
       if (L > 0.03) {
         noise({ t: t, type: 'bandpass', f: 450, f2: 2800, ft: L, q: 1.4, a: L * 0.92, d: 0.022, g: 0.5, pan: p, bus: sfxIn });
         noise({ t: t, type: 'highpass', f: 3000, q: 0.5, a: L * 0.95, d: 0.015, g: 0.07, pan: p, bus: sfxIn });
       }
+      if (style && WHACK_HIT[style]) { FX[WHACK_HIT[style]](tb, clamp(p, -1, 1)); return; }
       playBuf(bonk, { t: tb, rate: rr(0.96, 1.04) * sm, g: 0.95, pan: p, bus: sfxIn });                 // hollow coconut
       playBuf(thumps[1], { t: tb, rate: 1.25 * sm, g: 0.4, pan: p, bus: sfxIn });                        // weight
       playBuf(pick(tocks), { t: tb, rate: 0.8 * sm, g: 0.3, pan: p, bus: sfxIn });                       // wood on bone
@@ -547,6 +549,117 @@
       uiLast[name] = t;
       UI[name](t);
     }
+
+
+    // ---------------------------------------------------------------- shop cosmetics: whack impacts + victory extras
+    function crowdVoice(t, f0, dur, pan, g) {     // one "yeah!/woo!" voice: glottal source through two formants
+      var o = ctx.createOscillator(), f1 = biq('bandpass', rr(500, 800), 5), f2 = biq('bandpass', rr(1000, 1700), 6), v = gain(0), m = gain(1), end;
+      o.setPeriodicWave(glottal);
+      o.frequency.setValueAtTime(f0 * 0.85, t); o.frequency.exponentialRampToValueAtTime(f0 * rr(1.15, 1.45), t + dur * 0.35); o.frequency.exponentialRampToValueAtTime(f0 * 0.8, t + dur);
+      f1.frequency.setValueAtTime(fq(rr(380, 520)), t); f1.frequency.linearRampToValueAtTime(fq(rr(650, 850)), t + dur * 0.4);
+      o.connect(f1); o.connect(f2); f1.connect(m); f2.connect(m); m.connect(v);
+      end = envelope(v, t, dur * 0.18, dur * 0.45, dur * 0.18, g * pg(pan));
+      o.start(t); o.stop(end); done(o, panTo(v, pan, uiIn));
+    }
+    function clap(t, pan, g) {
+      noise({ t: t, type: 'bandpass', f: rr(1000, 2200), q: 1.4, a: 0.0008, d: 0.012, g: g, pan: pan, bus: uiIn });
+      noise({ t: t + 0.004, type: 'highpass', f: 3500, q: 0.5, a: 0.0006, d: 0.006, g: g * 0.3, pan: pan, bus: uiIn });
+    }
+    var FX = {
+      // --- whack impacts (sfx bus, panned to the hit) ---
+      starsBonk: function (t, p) {                          // the normal bonk + a long flock of tweeting birds
+        playBuf(bonk, { t: t, rate: 1.05 * sm, g: 0.9, pan: p, bus: sfxIn });
+        playBuf(thumps[1], { t: t, rate: 1.25 * sm, g: 0.35, pan: p, bus: sfxIn });
+        for (var q = 0; q < 14; q++) {
+          var tk = t + 0.15 + q * 0.13 + rr(-0.02, 0.02), pp = clamp(p + 0.6 * Math.sin(q * 1.3), -1, 1), f = pick([2637, 2960, 3322, 3520]) * rr(0.97, 1.03);
+          tone({ t: tk, f: f * 0.8, f2: f * 1.25, gt: 0.04, a: 0.003, s: 0.025, d: 0.015, g: 0.04, pan: pp, bus: sfxIn });
+          tone({ t: tk + 0.055, f: f * 0.9, f2: f * 1.3, gt: 0.035, a: 0.003, s: 0.02, d: 0.012, g: 0.03, pan: pp, bus: sfxIn });
+        }
+      },
+      chicken: function (t, p) {                            // rubber chicken: squeezed reed squeal, then the wheezy refill
+        playBuf(thumps[1], { t: t, rate: 1.4 * sm, g: 0.35, pan: p, bus: sfxIn });
+        [[0, 0.32, 1.0], [0.36, 0.2, 0.75]].forEach(function (n) {
+          var tt = t + n[0], d = n[1], f = 880 * sm;
+          tone({ t: tt, type: 'sawtooth', f: f * 1.15, f2: f * 1.55, gt: d * 0.3, a: 0.012, s: d * 0.7, d: 0.04, g: 0.13 * n[2], lp: 1800, lp2: 3800, lpt: d * 0.3, q: 6, vib: [24, 55], pan: p, bus: sfxIn });
+          tone({ t: tt, type: 'square', f: f * 2.3, f2: f * 2.0, gt: d, a: 0.015, s: d * 0.6, d: 0.04, g: 0.035 * n[2], lp: 4200, q: 3, pan: p, bus: sfxIn });
+          noise({ t: tt, type: 'bandpass', f: 2600, q: 3, a: 0.01, s: d * 0.6, d: 0.04, g: 0.07 * n[2], pan: p, bus: sfxIn });
+        });
+        noise({ t: t + 0.62, type: 'bandpass', f: 1200, f2: 600, ft: 0.25, q: 2, a: 0.05, s: 0.12, d: 0.06, g: 0.06, pan: p, bus: sfxIn });     // wheeze back in
+        for (var q = 0; q < 6; q++) noise({ t: t + 0.02 + q * 0.05, type: 'bandpass', f: rr(500, 900), q: 1.2, a: 0.004, d: 0.03, g: 0.08, pan: p, bus: sfxIn });   // feather flaps
+      },
+      comicBonk: function (t, p) {                          // woodblock "bonk" + a springy boing
+        playBuf(bonk, { t: t, rate: 0.78 * sm, g: 1.0, pan: p, bus: sfxIn });
+        playBuf(pick(tocks), { t: t, rate: 0.55 * sm, g: 0.5, pan: p, bus: sfxIn });
+        tone({ t: t + 0.03, type: 'triangle', f: 150 * sm, f2: 420 * sm, gt: 0.5, a: 0.005, s: 0.25, d: 0.15, g: 0.16, vib: [17, 260], pan: p, bus: sfxIn });
+        tone({ t: t + 0.03, f: 300 * sm, f2: 840 * sm, gt: 0.5, a: 0.005, s: 0.2, d: 0.12, g: 0.05, vib: [17, 260], pan: p, bus: sfxIn });
+        noise({ t: t, type: 'highpass', f: 5000, q: 0.5, a: 0.002, d: 0.06, g: 0.08, pan: p, bus: sfxIn });
+      },
+      gong: function (t, p) {                               // deep tam-tam: inharmonic partials, beating pairs, mallet thump
+        var f0 = 82 * sm;
+        [[1, 1.0, 1.3], [1.505, 0.55, 1.0], [2.0, 0.45, 0.9], [2.43, 0.38, 0.75], [2.98, 0.3, 0.6], [3.6, 0.22, 0.5], [4.4, 0.15, 0.38], [5.9, 0.08, 0.25]].forEach(function (m, q) {
+          var f = f0 * m[0];
+          tone({ t: t, f: f * 0.985, f2: f, gt: 0.6, a: 0.004 + q * 0.004, d: m[2], g: 0.16 * m[1], pan: p * 0.6, bus: sfxIn });
+          tone({ t: t, f: f * 1.006, a: 0.006 + q * 0.004, d: m[2] * 0.9, g: 0.1 * m[1], pan: -p * 0.3, bus: sfxIn });
+        });
+        playBuf(thud, { t: t, rate: 0.8 * sm, g: 0.7, pan: p, bus: sfxIn });
+        noise({ t: t, type: 'bandpass', f: 1400, f2: 600, ft: 1.2, q: 1.5, a: 0.08, s: 0.2, d: 0.5, g: 0.05, pan: p, bus: sfxIn });   // shimmer swell
+      },
+      thunder: function (t, p) {                            // crack + electric buzz + rolling rumble
+        noise({ t: t, type: 'highpass', f: 1500, q: 0.5, a: 0.0008, d: 0.025, g: 1.0, pan: p, bus: sfxIn });
+        noise({ t: t, type: 'bandpass', f: 3000, f2: 600, ft: 0.15, q: 0.7, a: 0.001, d: 0.05, g: 0.6, pan: p, bus: sfxIn });
+        playBuf(thud, { t: t, rate: 0.7 * sm, g: 0.8, pan: p, bus: sfxIn });
+        tone({ t: t, type: 'sawtooth', f: 120, a: 0.004, s: 0.5, d: 0.08, g: 0.06, lp: 2500, q: 2, vib: [31, 90], pan: p, bus: sfxIn });
+        tone({ t: t, type: 'square', f: 60, a: 0.004, s: 0.45, d: 0.08, g: 0.04, lp: 900, pan: p, bus: sfxIn });
+        for (var q = 0; q < 10; q++) noise({ t: t + rr(0.02, 0.6), type: 'highpass', f: 4000, q: 0.6, a: 0.0005, d: 0.004, g: rr(0.1, 0.3), pan: p, bus: sfxIn });   // sparks
+        noise({ t: t + 0.03, type: 'lowpass', f: 400, f2: 90, ft: 1.4, q: 0.7, a: 0.05, s: 0.3, d: 0.5, g: 0.5, pink: true, pan: p * 0.5, bus: sfxIn });
+        for (q = 0; q < 4; q++) noise({ t: t + 0.25 + q * rr(0.2, 0.35), type: 'lowpass', f: 300, q: 0.7, a: 0.03, d: 0.15, g: rr(0.15, 0.3), pink: true, pan: rr(-0.5, 0.5), bus: sfxIn });
+      },
+      // --- victory extras (ui bus) ---
+      confettiPop: function (t, p) {
+        tone({ t: t, f: 180, f2: 55, gt: 0.08, a: 0.002, d: 0.06, g: 0.3, pan: p, bus: uiIn });
+        noise({ t: t, type: 'lowpass', f: 2500, q: 0.6, a: 0.001, d: 0.03, g: 0.55, pan: p, bus: uiIn });
+        noise({ t: t + 0.03, type: 'highpass', f: 4500, q: 0.5, a: 0.1, s: 0.3, d: 0.4, g: 0.035, pan: p, bus: uiIn });   // paper rustle
+      },
+      cheer: function (t) {
+        noise({ t: t, type: 'bandpass', f: 900, q: 0.6, a: 0.5, s: 1.8, d: 0.8, g: 0.22, pink: true, bus: uiIn });           // the roar
+        noise({ t: t, type: 'bandpass', f: 2200, q: 0.8, a: 0.4, s: 1.6, d: 0.7, g: 0.06, pink: true, bus: uiIn });
+        for (var q = 0; q < 16; q++) crowdVoice(t + rr(0, 0.5) + (q > 10 ? rr(0.8, 1.6) : 0), pick([140, 165, 190, 220, 260, 300, 340]), rr(0.5, 0.9), rr(-0.9, 0.9), rr(0.03, 0.06));
+        for (q = 0; q < 2; q++) tone({ t: t + 0.3 + q * 0.9, f: 1900, f2: 2900, gt: 0.25, a: 0.02, s: 0.15, d: 0.08, g: 0.06, pan: q ? 0.6 : -0.6, bus: uiIn });   // whistles
+        for (q = 0; q < 110; q++) { var u = q / 110, tc = t + 0.2 + u * 3.6 + rr(-0.03, 0.03); clap(tc, rr(-0.9, 0.9), 0.22 * (1 - u * 0.75)); }
+      },
+      sulk: function (t) {                                  // a long deflating sigh, then a muted "wah... wahhh"
+        noise({ t: t, type: 'bandpass', f: 900, f2: 380, ft: 1.1, q: 2.5, a: 0.25, s: 0.5, d: 0.3, g: 0.14, pink: true, bus: uiIn });
+        noise({ t: t, type: 'bandpass', f: 2200, f2: 1100, ft: 1.1, q: 3, a: 0.25, s: 0.4, d: 0.25, g: 0.04, pink: true, bus: uiIn });
+        [[55, 1.3, 0.35], [54, 1.75, 0.8]].forEach(function (n, q) {
+          var f = mtof(n[0]);
+          tone({ t: t + n[1], type: 'sawtooth', f: f, f2: f * (q ? 0.94 : 0.99), gt: n[2] + 0.1, a: 0.04, s: n[2], d: 0.08, g: 0.13, lp: 300, lp2: q ? 600 : 900, lpt: 0.15, q: 3, vib: q ? [5, 30] : null, bus: uiIn });
+        });
+      },
+      fwLaunch: function (t, p) {
+        tone({ t: t, f: 700, f2: 2400, gt: 0.75, a: 0.05, s: 0.6, d: 0.05, g: 0.035, pan: p, bus: uiIn });
+        noise({ t: t, type: 'bandpass', f: 1500, f2: 4000, ft: 0.75, q: 1.5, a: 0.05, s: 0.6, d: 0.05, g: 0.05, pan: p, bus: uiIn });
+      },
+      fwBurst: function (t, p) {
+        tone({ t: t, f: 95, f2: 38, gt: 0.25, a: 0.003, d: 0.2, g: 0.5, pan: p, bus: uiIn });
+        noise({ t: t, type: 'lowpass', f: 1200, f2: 200, ft: 0.6, q: 0.6, a: 0.002, d: 0.25, g: 0.45, pink: true, pan: p, bus: uiIn });
+        for (var q = 0; q < 22; q++) noise({ t: t + 0.25 + rr(0, 0.9), type: 'highpass', f: rr(3000, 6000), q: 0.7, a: 0.0005, d: 0.005, g: rr(0.05, 0.16), pan: clamp(p + rr(-0.4, 0.4), -1, 1), bus: uiIn });   // crackle
+      },
+      spotlight: function (t) {                             // big light switch clunk, hum, then a triumphant sting
+        playBuf(thumps[0], { t: t, rate: 0.7, g: 0.8, bus: uiIn }); playBuf(pick(tocks), { t: t, rate: 0.5, g: 0.5, bus: uiIn });
+        tone({ t: t, type: 'sawtooth', f: 100, a: 0.05, s: 2.5, d: 0.5, g: 0.012, lp: 400, bus: uiIn });
+        var s = t + 0.35;
+        brass(s, 67, 0.1, 0.13, -0.2); brass(s + 0.14, 67, 0.1, 0.13, 0.2); brass(s + 0.28, 72, 0.9, 0.12, 0);
+        [60, 64, 67, 72, 76].forEach(function (m, q) { brass(s + 0.28, m, 1.0, q === 4 ? 0.11 : 0.07, (q - 2) * 0.3); });
+        boom(s + 0.28, 0.55);
+        [84, 88, 91, 96, 100, 103].forEach(function (m, q) { chime(s + 0.3 + q * 0.07, m, 0.06, 0.4, q % 2 ? 0.5 : -0.5); });
+        noise({ t: s + 0.28, type: 'highpass', f: 6000, q: 0.5, a: 0.3, s: 0.6, d: 0.5, g: 0.04, bus: uiIn });   // shimmer
+      }
+    };
+    function fx(name, pan, delay) {
+      if (!live() || !Object.prototype.hasOwnProperty.call(FX, name)) return;
+      FX[name](T(delay), clamp(num(pan, 0), -1, 1));
+    }
+    var WHACK_HIT = { stars: 'starsBonk', chicken: 'chicken', comic: 'comicBonk', gong: 'gong', lightning: 'thunder' };
 
     // ---------------------------------------------------------------- ambience
     var amb = { on: false, timer: null, set: null };
@@ -837,7 +950,7 @@
       ctx: ctx, out: clip, pre: pre,
       setVolume: setVolume, setMuted: setMuted,
       ballHit: ballHit, cueHit: cueHit, cushion: cushion, pocket: pocket, roll: roll, setCharge: setCharge,
-      whack: whack, setDazed: setDazed, setSlowmo: setSlowmo, ui: ui,
+      whack: whack, setDazed: setDazed, setSlowmo: setSlowmo, ui: ui, fx: fx,
       startAmbience: startAmbience, stopAmbience: stopAmbience, dispose: dispose, _pump: pump, _amb: function () { return amb.set; }
     };
   }
@@ -886,7 +999,7 @@
     _create: create,
     _engine: function () { return eng; }
   };
-  ['ballHit', 'cueHit', 'cushion', 'pocket', 'roll', 'setCharge', 'whack', 'setDazed', 'setSlowmo', 'ui'].forEach(function (name) {
+  ['ballHit', 'cueHit', 'cushion', 'pocket', 'roll', 'setCharge', 'whack', 'setDazed', 'setSlowmo', 'ui', 'fx'].forEach(function (name) {
     Audio[name] = function () { return call(name, arguments); };
   });
   DC.Audio = Audio;

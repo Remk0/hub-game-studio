@@ -316,11 +316,21 @@
   }
 
   // ------------------------------------------------------------------ textures: wood, metal
-  function woodTextures(Wd, seed) {
+  /* table frame finishes (DC.SKIN.frame): wood palette dark/mid/light, grain contrast, metal trim colour + roughness scale */
+  var FRAMES = {
+    classic: { pal: [[20, 8, 5], [66, 27, 13], [118, 58, 27]], metal: 0xc6c4bf, mRough: 1 },
+    oak:     { pal: [[118, 82, 44], [176, 134, 84], [218, 184, 136]], grain: 0.85, metal: 0xc9a04e, mRough: 0.85 },        // pale oak, brass
+    ebony:   { pal: [[5, 4, 4], [17, 13, 11], [44, 33, 27]], grain: 0.9, metal: 0xdfe1e5, mRough: 0.6 },                 // ebony, silver
+    ivory:   { pal: [[214, 207, 192], [236, 231, 220], [247, 244, 236]], grain: 0.06, rough: 0.35, metal: 0xf2f3f6, mRough: 0.75, nScale: 0.05 },   // white lacquer, chrome
+    steel:   { pal: [[20, 8, 5], [66, 27, 13], [118, 58, 27]], steel: true, metal: 0x34363a, mRough: 1.1 },                // brushed steel, black legs
+    gold:    { pal: [[5, 4, 4], [17, 13, 11], [44, 33, 27]], grain: 0.9, metal: 0xe8b84a, mRough: 0.7, inlay: true }       // ebony with gold inlay
+  };
+  function woodTextures(Wd, seed, F) {   // F = FRAMES[id] (palette, grain contrast)
+    F = F || FRAMES.classic;
     var Hd = Wd / 2, n = makeNoise(seed), n2 = makeNoise(seed + 11), c = canvas(Wd, Hd), ctx = c.getContext('2d');
     var img = ctx.createImageData(Wd, Hd), d = img.data, rc = canvas(Wd, Hd), rx = rc.getContext('2d'), rimg = rx.createImageData(Wd, Hd), rd = rimg.data;
-    var h = new Float32Array(Wd * Hd), x, y, o = 0;
-    var A = [20, 8, 5], B = [66, 27, 13], Cc = [118, 58, 27];
+    var h = new Float32Array(Wd * Hd), x, y, o = 0, K = F.grain === undefined ? 1 : F.grain;
+    var A = F.pal[0], B = F.pal[1], Cc = F.pal[2];
     for (y = 0; y < Hd; y++) for (x = 0; x < Wd; x++, o += 4) {
       var u = x / Wd, v = y / Hd;
       var warp = n.fbm(u * 2, v * 4, 2, 4, 3);
@@ -330,12 +340,12 @@
       var pv = n2(u * 64, v * 512, 64, 512), pore = pv > 0.78 ? (pv - 0.78) / 0.22 : 0;
       var fig = n.fbm(u * 2 + 7, v * 2, 2, 2, 2);
       var sh = (0.16 + 0.17 * ribbon + 0.15 * ring + 0.40 * streak) * (0.82 + 0.36 * fig) - pore * 0.2;
-      sh = clamp(sh, 0, 1);
+      sh = clamp(0.5 + (sh - 0.5) * K, 0, 1);
       var k = sh < 0.5 ? sh * 2 : (sh - 0.5) * 2, P = sh < 0.5 ? A : B, Qc = sh < 0.5 ? B : Cc;
       d[o] = P[0] + (Qc[0] - P[0]) * k; d[o + 1] = P[1] + (Qc[1] - P[1]) * k; d[o + 2] = P[2] + (Qc[2] - P[2]) * k; d[o + 3] = 255;
-      var rough = 0.30 + 0.34 * pore + 0.10 * (1 - ring) + 0.08 * streak;
+      var rough = (0.30 + 0.34 * pore + 0.10 * (1 - ring) + 0.08 * streak) * (F.rough || 1);
       rd[o] = 0; rd[o + 1] = clamp(rough, 0, 1) * 255; rd[o + 2] = 0; rd[o + 3] = 255;
-      h[y * Wd + x] = -pore * 1.0 + streak * 0.5 + ring * 0.15;
+      h[y * Wd + x] = (-pore * 1.0 + streak * 0.5 + ring * 0.15) * K;
     }
     ctx.putImageData(img, 0, 0); rx.putImageData(rimg, 0, 0);
     return { map: c, rough: rc, normal: normalCanvas(h, Wd, Hd, 1.3) };
@@ -402,21 +412,33 @@
     var clothBed = clothMaterial({ map: bedMap, detail: detailTex, sheen: sheenCol, repX: 2 * UX / TILE, repY: 2 * UZ / TILE });
     var clothCush = clothMaterial({ color: felt.clone().multiplyScalar(0.96), detail: detailTex, sheen: sheenCol, repX: 2 * UX / TILE, repY: 2 * UZ / TILE });
 
-    var wt = woodTextures(q.wood, 5);
-    var woodMap = tex(wt.map, q.aniso, true), woodN = tex(wt.normal, q.aniso, false), woodR = tex(wt.rough, q.aniso, false);
-    var woodMat = new THREE.MeshPhysicalMaterial({ map: woodMap, normalMap: woodN, roughnessMap: woodR, roughness: 1, metalness: 0,
-      normalScale: new THREE.Vector2(0.3, 0.3), clearcoat: 1, clearcoatRoughness: 0.06 });
-    var woodSatin = new THREE.MeshStandardMaterial({ map: woodMap, normalMap: woodN, roughnessMap: woodR, roughness: 1.5, metalness: 0,
-      normalScale: new THREE.Vector2(0.5, 0.5) });
+    var FR = FRAMES[DC.SKIN && DC.SKIN.frame] || FRAMES.classic, woodMat, woodSatin, legMat;
     var brushed = tex(brushedCanvas(256, 17), q.aniso, false);
-    var metalMat = new THREE.MeshStandardMaterial({ color: lin(0xc6c4bf), metalness: 1, roughness: 1, roughnessMap: brushed });
-    exteriorEnv(woodMat); exteriorEnv(woodSatin); exteriorEnv(metalMat);
+    var metalMat = new THREE.MeshStandardMaterial({ color: lin(FR.metal), metalness: 1, roughness: FR.mRough, roughnessMap: brushed });
+    if (FR.steel) {   // brushed stainless rails and apron (hairlines run along the rails), powder-coated black legs
+      var steelR = tex(brushedCanvas(Math.min(1024, q.wood / 2), 29), q.aniso, false);
+      woodMat = new THREE.MeshStandardMaterial({ color: lin(0xc4c7cb), metalness: 0.82, roughness: 1.3, roughnessMap: steelR });
+      woodSatin = new THREE.MeshStandardMaterial({ color: lin(0xb4b7bb), metalness: 0.8, roughness: 1.5, roughnessMap: steelR });
+      legMat = new THREE.MeshStandardMaterial({ color: lin(0x121213), metalness: 0.2, roughness: 0.55 });
+    } else {
+      var wt = woodTextures(q.wood, 5, FR), nS = FR.nScale === undefined ? 1 : FR.nScale;
+      var woodMap = tex(wt.map, q.aniso, true), woodN = tex(wt.normal, q.aniso, false), woodR = tex(wt.rough, q.aniso, false);
+      woodMat = new THREE.MeshPhysicalMaterial({ map: woodMap, normalMap: woodN, roughnessMap: woodR, roughness: 1, metalness: 0,
+        normalScale: new THREE.Vector2(0.3 * nS, 0.3 * nS), clearcoat: 1, clearcoatRoughness: 0.06 });
+      woodSatin = new THREE.MeshStandardMaterial({ map: woodMap, normalMap: woodN, roughnessMap: woodR, roughness: FR.rough ? 0.6 : 1.5, metalness: 0,
+        normalScale: new THREE.Vector2(0.5 * nS, 0.5 * nS) });
+      legMat = woodSatin;
+    }
+    var inlayMat = FR.inlay ? metalMat.clone() : null;
+    if (inlayMat) { inlayMat.roughness = 0.42; inlayMat.metalness = 0.55; inlayMat.roughnessMap = null; inlayMat.emissive = lin(0x8a6418); inlayMat.emissiveIntensity = 0.55; inlayMat.polygonOffset = true; inlayMat.polygonOffsetFactor = -2; inlayMat.polygonOffsetUnits = -2; exteriorEnv(inlayMat); }
+    exteriorEnv(woodMat); exteriorEnv(woodSatin); exteriorEnv(metalMat); if (legMat !== woodSatin) exteriorEnv(legMat);
     var rubberMat = new THREE.MeshStandardMaterial({ color: lin(0x1b1b1c), roughness: 0.62, metalness: 0 });
     var pitMat = new THREE.MeshStandardMaterial({ color: lin(0x0c0c0c), roughness: 0.95, metalness: 0 });
     var pearlMat = new THREE.MeshPhysicalMaterial({ color: 0xf3efe4, roughness: 0.18, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.05,
       iridescence: 1, iridescenceIOR: 1.7, iridescenceThicknessRange: [180, 520], polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
 
     var gCloth = new GB(), gCush = new GB(), gWood = new GB(), gSatin = new GB(), gMetal = new GB(), gRubber = new GB(), gPit = new GB(), gPearl = new GB();
+    var gLeg = new GB(), gInlay = new GB();
 
     // ---------------- bed: cloth over slate with open pocket holes
     var FIL = 0.004, SLATE = 0.030, k, i, j;
@@ -543,6 +565,11 @@
       gWood.strip(rings[0], rings[1]);
       var yb = S - 0.048, w1 = RW - 0.004;   // closed underside (shadow caster)
       gWood.quad(V(px, yb, pz, 0, -1, 0), V(px + dx * len, yb, pz + dz * len, 0, -1, 0), V(px + dx * len + ox * w1, yb, pz + dz * len + oz * w1, 0, -1, 0), V(px + ox * w1, yb, pz + oz * w1, 0, -1, 0));
+      if (FR.inlay) [0.0075, RW - RO - 0.004].forEach(function (a) {   // two gold inlay lines along the rail top
+        var s0 = 0.014, s1 = len - 0.014, b = a + 0.0024, yI = S + H + 0.0002;
+        gInlay.quad(V(px + dx * s0 + ox * a, yI, pz + dz * s0 + oz * a, 0, 1, 0, 0, 0), V(px + dx * s1 + ox * a, yI, pz + dz * s1 + oz * a, 0, 1, 0, 1, 0),
+                    V(px + dx * s1 + ox * b, yI, pz + dz * s1 + oz * b, 0, 1, 0, 1, 1), V(px + dx * s0 + ox * b, yI, pz + dz * s0 + oz * b, 0, 1, 0, 0, 1));
+      });
     }
     [-1, 1].forEach(function (sz, a) {
       [-1, 1].forEach(function (sx, b) { rail(sx * (XS - OV), sz * RLz, sx, 0, 0, sz, XC - XS + 2 * OV, 0.13 + a * 0.9 + b * 1.7); });
@@ -574,13 +601,17 @@
     [-1, 1].forEach(function (sx) {
       [-1, 1].forEach(function (sz) {
         var lx = sx * (OX - 0.235), lz = sz * (OZ - 0.185);
-        loft(gSatin, lx, lz, legT, yCabBot - 0.03, legB, footTop, 1 / 0.95, 1 / 0.36);
-        gSatin.quad(V(lx - 0.058, footTop, lz - 0.058, 0, -1, 0), V(lx + 0.058, footTop, lz - 0.058, 0, -1, 0), V(lx + 0.058, footTop, lz + 0.058, 0, -1, 0), V(lx - 0.058, footTop, lz + 0.058, 0, -1, 0));
+        loft(gLeg, lx, lz, legT, yCabBot - 0.03, legB, footTop, 1 / 0.95, 1 / 0.36);
+        gLeg.quad(V(lx - 0.058, footTop, lz - 0.058, 0, -1, 0), V(lx + 0.058, footTop, lz - 0.058, 0, -1, 0), V(lx + 0.058, footTop, lz + 0.058, 0, -1, 0), V(lx - 0.058, footTop, lz + 0.058, 0, -1, 0));
         var fp = [[0.064, 0.013], [0.032, 0.013], [0.032, 0.013], [0.025, 0.034], [0.015, 0.048], [0.015, 0.048], [0.003, 0.051], [0.0, 0.048]];
         revolve(gMetal, fp, 28, -1, function (pt, nr, c, s, u, idx) {   // levelling foot standing on y = 0
           return V(lx + pt[1] * c, pt[0], lz + pt[1] * s, nr[1] * c, nr[0], nr[1] * s, u * 2, idx / 4);
         });
       });
+    });
+    if (FR.inlay) [yCabTop - 0.024, yCabBot + 0.05].forEach(function (y) {   // gold inlay bands around the apron
+      var band = roundRect(cHX + 0.0006, cHZ + 0.0006, cabR + 0.0006, 10);
+      loft(gInlay, 0, 0, band, y + 0.0016, band, y - 0.0016, 1, 1);
     });
     // ball-return window (foot end) and coin mechanism (long side)
     var fx = cHX, wy = yCabTop - 0.13;
@@ -602,11 +633,13 @@
       cushions: mesh(gCush, clothCush, 'cushions', true, true),
       rails: mesh(gWood, woodMat, 'rails', true, true),
       body: mesh(gSatin, woodSatin, 'cabinet', true, true),
+      legs: mesh(gLeg, legMat, 'legs', true, true),
       metal: mesh(gMetal, metalMat, 'castings', true, true),
       rubber: mesh(gRubber, rubberMat, 'liners', true, true),
       pits: mesh(gPit, pitMat, 'pocketBuckets', false, true),
       sights: mesh(gPearl, pearlMat, 'sights', false, true)
     };
+    if (FR.inlay) meshes.inlay = mesh(gInlay, inlayMat, 'inlay', false, true);
 
     // ---------------- pocket markers (arcade: neon halo rings, glowing pocket, cloth glow, bobbing chevrons)
     var chevShape = new THREE.Shape([[-0.058, 0.05], [0, 0], [0.058, 0.05], [0.058, 0.086], [0, 0.036], [-0.058, 0.086]].map(function (p) { return new THREE.Vector2(p[0], p[1]); }));
@@ -763,28 +796,141 @@
     return [[e1[0] * c + e2[0] * s, e1[1] * c + e2[1] * s, e1[2] * c + e2[2] * s], [-e1[0] * s + e2[0] * c, -e1[1] * s + e2[1] * c, -e1[2] * s + e2[2] * c]];
   }
 
-  function ballCanvas(type, number, size) {
+  // ---------------- personal cue-ball designs (DC.SKIN.cueBall, player 0's cue ball only)
+  var CUE_DOT_ROT = [0.62, 0.35, 0.48];
+  function cueAxes(set) {   // 'dot': the 6 player markers; 'face': the 2 opposite cube corners furthest from every marker
+    var rot = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(CUE_DOT_ROT[0], CUE_DOT_ROT[1], CUE_DOT_ROT[2])), k = 1 / Math.sqrt(3);
+    var src = set === 'face' ? [[k, k, k], [-k, -k, -k]] : [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
+    return src.map(function (a) { var v = new THREE.Vector3(a[0], a[1], a[2]).applyMatrix4(rot); return [v.x, v.y, v.z]; });
+  }
+  function noise3(seed) {   // smooth 3D value noise on the unit sphere (no equirect seams or pole pinching)
+    var r = rng(seed), perm = new Uint8Array(512), vals = new Float32Array(256), i, j, t;
+    for (i = 0; i < 256; i++) { perm[i] = i; vals[i] = r(); }
+    for (i = 255; i > 0; i--) { j = (r() * (i + 1)) | 0; t = perm[i]; perm[i] = perm[j]; perm[j] = t; }
+    for (i = 0; i < 256; i++) perm[i + 256] = perm[i];
+    function h(x, y, z) { return vals[perm[perm[perm[x & 255] + (y & 255)] + (z & 255)]]; }
+    function n(x, y, z) {
+      var xi = Math.floor(x), yi = Math.floor(y), zi = Math.floor(z), xf = x - xi, yf = y - yi, zf = z - zi;
+      var u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf), w = zf * zf * (3 - 2 * zf);
+      var a = h(xi, yi, zi), b = h(xi + 1, yi, zi), c = h(xi, yi + 1, zi), d = h(xi + 1, yi + 1, zi);
+      var e = h(xi, yi, zi + 1), f = h(xi + 1, yi, zi + 1), g = h(xi, yi + 1, zi + 1), k2 = h(xi + 1, yi + 1, zi + 1);
+      var l0 = a + (b - a) * u, l1 = c + (d - c) * u, l2 = e + (f - e) * u, l3 = g + (k2 - g) * u;
+      var m0 = l0 + (l1 - l0) * v, m1 = l2 + (l3 - l2) * v;
+      return m0 + (m1 - m0) * w;
+    }
+    n.fbm = function (x, y, z, oct) {
+      var s = 0, a = 0.5, tot = 0;
+      for (var o = 0; o < oct; o++) { s += a * n(x + o * 17.3, y - o * 9.1, z + o * 5.7); tot += a; x *= 2.03; y *= 2.03; z *= 2.03; a *= 0.5; }
+      return s / tot;
+    };
+    return n;
+  }
+  function mixc(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
+
+  /* base pattern of a design as an equirect canvas (Wd x Wd/2); generated at most 1024 wide and scaled up */
+  function designCanvas(id, Wd) {
+    var CFG = DC.CFG, W = Math.min(Wd, 1024), H = W >> 1, c = canvas(W, H), ctx = c.getContext('2d'), img = ctx.createImageData(W, H), d = img.data;
+    var n1 = noise3(71), n2 = noise3(137), n3 = noise3(211), white = rgb(CFG.COLORS.cue), px, py, o = 0, col;
+    var cs = new Float32Array(W * 2); for (px = 0; px < W; px++) { var ph = TAU * (px + 0.5) / W; cs[px * 2] = Math.cos(ph); cs[px * 2 + 1] = Math.sin(ph); }
+    var PIX = [[255, 241, 232], [29, 43, 83], [41, 173, 255], [0, 228, 54], [131, 118, 156], [194, 195, 199]];
+    for (py = 0; py < H; py++) {
+      var th = Math.PI * (py + 0.5) / H, y = Math.cos(th), sr = Math.sin(th);
+      for (px = 0; px < W; px++, o += 4) {
+        var x = -cs[px * 2] * sr, z = cs[px * 2 + 1] * sr;
+        if (id === 'marble') {
+          var w = n1.fbm(x * 1.6, y * 1.6, z * 1.6, 5), w2 = n2.fbm(x * 3, y * 3, z * 3, 4);
+          var t1 = Math.abs(Math.sin((x * 1.7 + y * 0.9 - z * 0.6 + w * 4.2) * Math.PI)), t2 = Math.abs(Math.sin((z * 2.4 - y * 1.3 + w2 * 6.5) * Math.PI));
+          var vein = Math.pow(1 - t1, 9) * 0.75 + Math.pow(1 - t2, 26) * 0.45 + (w - 0.5) * 0.12;
+          col = mixc([246, 245, 241], [128, 128, 132], clamp(vein, 0, 0.85));
+        } else if (id === 'pixel') {   // cube-projected 8-bit tiles: a checker with a few retro-palette pixels
+          var axx = Math.abs(x), ay = Math.abs(y), az = Math.abs(z), f, a, b, m;
+          if (axx >= ay && axx >= az) { f = x > 0 ? 0 : 1; m = axx; a = z; b = y; } else if (ay >= az) { f = y > 0 ? 2 : 3; m = ay; a = x; b = z; } else { f = z > 0 ? 4 : 5; m = az; a = x; b = y; }
+          var N = 6, ci = Math.min(N - 1, ((a / m + 1) / 2 * N) | 0), cj = Math.min(N - 1, ((b / m + 1) / 2 * N) | 0);
+          var hh = n3(ci * 7.13 + f * 31.7, cj * 5.71 + 3.3, f * 13.9 + 0.5), chk = (ci + cj + f) & 1;
+          col = PIX[hh > 0.78 ? 2 : hh < 0.2 ? 3 : hh > 0.7 ? 4 : chk ? 1 : 0];
+        } else if (id === 'planet') {
+          var e = n1.fbm(x * 1.5, y * 1.5, z * 1.5, 6), lat = Math.abs(y), cl = n2.fbm(x * 2.2 + n3(x * 2, y * 6, z * 2) * 0.8, y * 5, z * 2.2, 5);
+          if (e > 0.52) { var hgt = (e - 0.52) / 0.2; col = mixc([46, 118, 44], [122, 100, 60], smooth(hgt * 0.8)); if (lat < 0.35 && n3(x * 5, y * 5, z * 5) > 0.55) col = mixc(col, [196, 170, 110], 0.7); }
+          else col = mixc([14, 46, 120], [40, 112, 196], smooth((e - 0.3) / 0.22));
+          col = mixc(col, [240, 246, 250], smooth((lat + (e - 0.5) * 0.4 - 0.8) / 0.06));
+          col = mixc(col, [250, 252, 255], smooth((cl - 0.56) / 0.12) * 0.85);
+        } else if (id === 'galaxy') {
+          var q1 = n1.fbm(x * 1.4, y * 1.4, z * 1.4, 4), q2 = n2.fbm(x * 1.4 + 4, y * 1.4, z * 1.4, 4);
+          var g1 = n3.fbm(x * 2 + q1 * 2.2, y * 2 + q2 * 2.2, z * 2 - q1 * 1.5, 5), g2 = n1.fbm(x * 3 - q2 * 2, y * 3 + q1 * 2, z * 3, 4);
+          col = [8, 6, 22];
+          col = mixc(col, [92, 36, 160], smooth((g1 - 0.45) / 0.22) * 0.9);
+          col = mixc(col, [30, 92, 200], smooth((g2 - 0.5) / 0.2) * 0.75);
+          col = mixc(col, [26, 170, 176], smooth((g1 * g2 - 0.33) / 0.12) * 0.6);
+          col = mixc(col, [236, 214, 255], Math.pow(clamp((g1 - 0.62) / 0.2, 0, 1), 2) * 0.8);
+        } else if (id === 'chrome') col = [244, 245, 247];
+        else col = white;
+        d[o] = col[0]; d[o + 1] = col[1]; d[o + 2] = col[2]; d[o + 3] = 255;
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+    if (id === 'galaxy') {   // stars (stretched with latitude so they stay round on the sphere)
+      var r = rng(91);
+      for (var i = 0; i < 700; i++) {
+        var yy = r() * 2 - 1, ph2 = r() * TAU, th2 = Math.acos(yy), sx = ph2 / TAU * W, sy = th2 / Math.PI * H, rad = (0.4 + r() * r() * 1.6) * W / 1024;
+        ctx.fillStyle = 'rgba(255,' + (235 + r() * 20 | 0) + ',' + (220 + r() * 35 | 0) + ',' + (0.55 + r() * 0.45) + ')';
+        ctx.beginPath(); ctx.ellipse(sx, sy, rad / Math.max(0.12, Math.sin(th2)), rad, 0, 0, TAU); ctx.fill();
+      }
+    }
+    if (W === Wd) return c;
+    var big = canvas(Wd, Wd >> 1), bx = big.getContext('2d'); bx.imageSmoothingQuality = 'high'; bx.drawImage(c, 0, 0, Wd, Wd >> 1); return big;
+  }
+
+  function decalSampler(dd, DS) {   // bilinear, alpha-weighted lookup into a square decal canvas (lx, ly in -1..1)
+    return function (lx, ly) {
+      var u = (lx + 1) * 0.5 * DS - 0.5, v = (1 - ly) * 0.5 * DS - 0.5;
+      if (u < 0 || v < 0 || u >= DS - 1 || v >= DS - 1) return null;
+      var x0 = u | 0, y0 = v | 0, fx = u - x0, fy = v - y0, o = (y0 * DS + x0) * 4, o2 = o + DS * 4, out = [0, 0, 0, 0], w, k, tot = 0;
+      var ws = [(1 - fx) * (1 - fy), fx * (1 - fy), (1 - fx) * fy, fx * fy], os = [o, o + 4, o2, o2 + 4];
+      for (k = 0; k < 4; k++) { w = ws[k] * dd[os[k] + 3] / 255; out[0] += dd[os[k]] * w; out[1] += dd[os[k] + 1] * w; out[2] += dd[os[k] + 2] * w; tot += w; }
+      if (tot <= 0.001) return null;
+      return [out[0] / tot, out[1] / tot, out[2] / tot, tot];
+    };
+  }
+
+  /* marker ring per design: dark/light outline so the player colour reads on busy or mirror finishes */
+  var CUE_RING = { pixel: [255, 255, 255], planet: [255, 255, 255], galaxy: [255, 255, 255], chrome: [16, 16, 18] };
+
+  function ballCanvas(type, number, size, design) {
     var CFG = DC.CFG, Wd = size, Hd = size >> 1, c = canvas(Wd, Hd), ctx = c.getContext('2d');
     var isCue = type === 'cue1' || type === 'cue2';
     var base = type === 'red' ? CFG.COLORS.red : type === 'yellow' ? CFG.COLORS.yellow : type === 'eight' ? CFG.COLORS.eight : CFG.COLORS.cue;
+    if (type !== 'cue1' || !design || design === 'classic') design = null;
     ctx.fillStyle = css(base); ctx.fillRect(0, 0, Wd, Hd);
+    if (design && design !== 'smiley') ctx.drawImage(designCanvas(design, Wd), 0, 0);
     if (DC.SKIN && DC.SKIN.ballStyle === 'stripe' && (type === 'red' || type === 'yellow')) {
       ctx.fillStyle = '#f3efe2'; ctx.fillRect(0, 0, Wd, Hd * 0.30); ctx.fillRect(0, Hd * 0.70, Wd, Hd * 0.30);
     }
     var img = ctx.getImageData(0, 0, Wd, Hd), d = img.data;
+    if (design === 'smiley') {   // two cartoon faces on the cube corners between the markers
+      var FS = Math.max(256, size >> 2), fc = canvas(FS, FS), fx = fc.getContext('2d'), R0 = FS / 2;
+      fx.translate(R0, R0); fx.scale(R0, R0); fx.fillStyle = fx.strokeStyle = '#141416'; fx.lineCap = 'round';
+      fx.lineWidth = 0.05; fx.beginPath(); fx.arc(0, 0, 0.9, 0, TAU); fx.stroke();
+      [-0.3, 0.3].forEach(function (ex) { fx.beginPath(); fx.ellipse(ex, -0.24, 0.085, 0.15, 0, 0, TAU); fx.fill(); });
+      fx.lineWidth = 0.09; fx.beginPath(); fx.arc(0, 0.02, 0.5, 0.18 * Math.PI, 0.82 * Math.PI); fx.stroke();
+      var fsamp = decalSampler(fx.getImageData(0, 0, FS, FS).data, FS);
+      cueAxes('face').forEach(function (ax) { var f = frame(ax, 0); stamp(d, Wd, Hd, ax, f[0], f[1], 40 * Math.PI / 180, fsamp); });
+    }
+    var mask = null;
     if (isCue) {
       var pc = new THREE.Color(type === 'cue1' ? CFG.COLORS.p1 : CFG.COLORS.p2), hsl = {}; pc.getHSL(hsl);
       if (type === 'cue2') pc.setHSL(Math.max(0, hsl.h - 0.028), 1, 0.40); else pc.setHSL(hsl.h, 0.92, 0.50);
       var dot = [pc.r * 255, pc.g * 255, pc.b * 255], dark = [dot[0] * 0.5, dot[1] * 0.42, dot[2] * 0.3];
-      var ang = 12.5 * Math.PI / 180, edge = 1.6 / (ang / TAU * Wd);
-      var rot = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(0.62, 0.35, 0.48));
-      [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]].forEach(function (a) {
-        var v = new THREE.Vector3(a[0], a[1], a[2]).applyMatrix4(rot), ax = [v.x, v.y, v.z], f = frame(ax, 0);
+      var ring = design && CUE_RING[design], ang = (ring ? 15 : 12.5) * Math.PI / 180, edge = 1.6 / (ang / TAU * Wd);
+      if (design === 'chrome') { mask = new Uint8ClampedArray(Wd * Hd * 4); mask.fill(255); }   // b = metalness: the marker is painted, not mirror
+      cueAxes('dot').forEach(function (ax) {
+        var f = frame(ax, 0);
         stamp(d, Wd, Hd, ax, f[0], f[1], ang, function (lx, ly) {
           var rr = Math.hypot(lx, ly), al = 1 - smooth((rr - (1 - edge)) / (2 * edge));
           if (type === 'cue2') { var k = smooth((rr - 0.66) / 0.08); return [dot[0] + (dark[0] - dot[0]) * k, dot[1] + (dark[1] - dot[1]) * k, dot[2] + (dark[2] - dot[2]) * k, al]; }
+          if (ring) { var kr = smooth((rr - 0.76) / (1.6 * edge)); return [dot[0] + (ring[0] - dot[0]) * kr, dot[1] + (ring[1] - dot[1]) * kr, dot[2] + (ring[2] - dot[2]) * kr, al]; }
           return [dot[0], dot[1], dot[2], al];
         });
+        if (mask) stamp(mask, Wd, Hd, ax, f[0], f[1], ang, function (lx, ly) { var rr = Math.hypot(lx, ly); return [0, 0, 0, 1 - smooth((rr - (1 - edge)) / (2 * edge))]; });
       });
     } else {
       var DS = Math.max(128, size >> 2), dc = canvas(DS, DS), dx = dc.getContext('2d');
@@ -799,21 +945,52 @@
       var dd = dx.getImageData(0, 0, DS, DS).data;
       var r = rng(1000 + (number | 0) * 37 + type.length * 101), el = (22 + r() * 30) * Math.PI / 180, az = (r() * 2 - 1) * 1.0, roll = (r() * 2 - 1) * 0.45;
       var ax = [-Math.cos(el) * Math.cos(az), Math.sin(el), Math.cos(el) * Math.sin(az)];
-      var sample = function (lx, ly) {
-        var u = (lx + 1) * 0.5 * DS - 0.5, v = (1 - ly) * 0.5 * DS - 0.5;
-        if (u < 0 || v < 0 || u >= DS - 1 || v >= DS - 1) return null;
-        var x0 = u | 0, y0 = v | 0, fx = u - x0, fy = v - y0, o = (y0 * DS + x0) * 4, o2 = o + DS * 4, out = [0, 0, 0, 0], w, k, tot = 0;
-        var ws = [(1 - fx) * (1 - fy), fx * (1 - fy), (1 - fx) * fy, fx * fy], os = [o, o + 4, o2, o2 + 4];
-        for (k = 0; k < 4; k++) { w = ws[k] * dd[os[k] + 3] / 255; out[0] += dd[os[k]] * w; out[1] += dd[os[k] + 1] * w; out[2] += dd[os[k] + 2] * w; tot += w; }
-        if (tot <= 0.001) return null;
-        return [out[0] / tot, out[1] / tot, out[2] / tot, tot];
-      };
+      var sample = decalSampler(dd, DS);
       var discAng = 19.5 * Math.PI / 180, f1 = frame(ax, roll), ax2 = [-ax[0], -ax[1], -ax[2]], f2 = frame(ax2, -roll + 0.6);
       stamp(d, Wd, Hd, ax, f1[0], f1[1], discAng, sample);
       stamp(d, Wd, Hd, ax2, f2[0], f2[1], discAng, sample);
     }
     ctx.putImageData(img, 0, 0);
+    if (mask) { var mc = canvas(Wd, Hd), mx = mc.getContext('2d'), mi = mx.createImageData(Wd, Hd); mi.data.set(mask); mx.putImageData(mi, 0, 0); c.metalMask = mc; }
     return c;
+  }
+
+  /* shop swatch: a lit sphere of the design (2D projection of its equirect texture) */
+  var previewCache = {};
+  function cueBallPreview(id, size) {
+    size = size || 92;
+    var src = previewCache[id] || (previewCache[id] = (function () {
+      var cv = ballCanvas('cue1', undefined, 512, id), m = cv.metalMask;
+      return { W: 512, H: 256, d: cv.getContext('2d').getImageData(0, 0, 512, 256).data, m: m ? m.getContext('2d').getImageData(0, 0, 512, 256).data : null };
+    })());
+    var out = canvas(size, size), ox = out.getContext('2d'), img = ox.createImageData(size, size), d = img.data;
+    var dots = cueAxes('dot'), fwd = id === 'smiley' ? cueAxes('face')[0] : (function () {
+      var a = dots[0], b = cueAxes('face')[0], v = [a[0] * 0.55 + b[0], a[1] * 0.55 + b[1], a[2] * 0.55 + b[2]], l = Math.hypot(v[0], v[1], v[2]); return [v[0] / l, v[1] / l, v[2] / l];
+    })();
+    var up = [0 - fwd[1] * fwd[0], 1 - fwd[1] * fwd[1], 0 - fwd[1] * fwd[2]], ul = Math.hypot(up[0], up[1], up[2]); up = [up[0] / ul, up[1] / ul, up[2] / ul];
+    var rt = [up[1] * fwd[2] - up[2] * fwd[1], up[2] * fwd[0] - up[0] * fwd[2], up[0] * fwd[1] - up[1] * fwd[0]];
+    var L = [-0.45, 0.62, 0.64], ll = Math.hypot(L[0], L[1], L[2]); L = [L[0] / ll, L[1] / ll, L[2] / ll];
+    var R = size / 2 - 1, cx = size / 2, chrome = id === 'chrome';
+    function lerp(a, b, t) { return a + (b - a) * t; }
+    for (var py = 0; py < size; py++) for (var px = 0; px < size; px++) {
+      var sx = (px + 0.5 - cx) / R, sy = -(py + 0.5 - cx) / R, r2 = sx * sx + sy * sy, o = (py * size + px) * 4;
+      if (r2 > 1.0 + 2 / R) continue;
+      var sz = Math.sqrt(Math.max(0, 1 - r2)), lx = rt[0] * sx + up[0] * sy + fwd[0] * sz, ly = rt[1] * sx + up[1] * sy + fwd[1] * sz, lz = rt[2] * sx + up[2] * sy + fwd[2] * sz;
+      var th = Math.acos(clamp(ly, -1, 1)), ph = Math.atan2(lz, -lx); if (ph < 0) ph += TAU;
+      var tx = Math.min(src.W - 1, ph / TAU * src.W | 0), ty = Math.min(src.H - 1, th / Math.PI * src.H | 0), so = (ty * src.W + tx) * 4;
+      var cr = src.d[so], cg = src.d[so + 1], cb = src.d[so + 2], metal = chrome && src.m ? src.m[so + 2] / 255 : 0;
+      var nl = Math.max(0, sx * L[0] + sy * L[1] + sz * L[2]), rz = 2 * sz * sz - 1, ry = 2 * sz * sy, rx = 2 * sz * sx;   // reflection of the view ray
+      var spec = Math.pow(Math.max(0, rx * L[0] + ry * L[1] + rz * L[2]), 70) * 1.1, dif = 0.28 + 0.8 * nl, fr = 0.04 + 0.5 * Math.pow(1 - sz, 3);
+      var e = smooth((ry + 0.15) / 0.5), env = [lerp(34, 214, e), lerp(92, 222, e), lerp(52, 232, e)], band = Math.exp(-Math.pow((ry - 0.08) / 0.05, 2)) * 0.6;
+      var cols = [cr, cg, cb].map(function (cc, k) {
+        var diel = cc * dif + env[k] * fr * 0.5, mir = cc / 255 * env[k] * (1 - band) + 30 * band;
+        return lerp(diel, mir, metal) + spec * 255;
+      });
+      var a = clamp((1 - Math.sqrt(r2)) * R + 0.5, 0, 1);
+      d[o] = clamp(cols[0], 0, 255); d[o + 1] = clamp(cols[1], 0, 255); d[o + 2] = clamp(cols[2], 0, 255); d[o + 3] = a * 255;
+    }
+    ox.putImageData(img, 0, 0);
+    return out;
   }
 
   function createBall(opts) {
@@ -822,13 +999,22 @@
     var number = type === 'eight' ? 8 : opts.number;
     var geo = ballCache.geo[qn] || (ballCache.geo[qn] = new THREE.SphereGeometry(CFG.R, q.seg[0], q.seg[1]));
     var scratch = ballCache.scratch[qn] || (ballCache.scratch[qn] = tex(scratchCanvas(Math.max(512, q.ball / 2), 23), q.aniso, false, true));
-    var key = qn + ':' + type + ':' + number, mat = ballCache.mat[key];
+    var design = type === 'cue1' && DC.SKIN && DC.SKIN.cueBall && DC.SKIN.cueBall !== 'classic' ? DC.SKIN.cueBall : null;
+    var key = qn + ':' + type + ':' + number + (design ? ':' + design : ''), mat = ballCache.mat[key];
     if (!mat) {
-      mat = ballCache.mat[key] = new THREE.MeshPhysicalMaterial({
-        map: tex(ballCanvas(type, number, q.ball), q.aniso, true, true),
-        roughness: 0.22, roughnessMap: scratch, metalness: 0, ior: 1.6,
-        clearcoat: 1, clearcoatRoughness: 0.06, clearcoatRoughnessMap: scratch, envMapIntensity: 1
-      });
+      var bc = ballCanvas(type, number, q.ball, design);
+      if (design === 'chrome') {   // mirror chrome; the painted markers stay dielectric through the metalness mask
+        mat = ballCache.mat[key] = new THREE.MeshPhysicalMaterial({
+          map: tex(bc, q.aniso, true, true), metalness: 1, metalnessMap: tex(bc.metalMask, q.aniso, false, true),
+          roughness: 0.07, clearcoat: 0.6, clearcoatRoughness: 0.04, envMapIntensity: 1.15
+        });
+      } else {
+        mat = ballCache.mat[key] = new THREE.MeshPhysicalMaterial({
+          map: tex(bc, q.aniso, true, true),
+          roughness: 0.22, roughnessMap: scratch, metalness: 0, ior: 1.6,
+          clearcoat: 1, clearcoatRoughness: 0.06, clearcoatRoughnessMap: scratch, envMapIntensity: 1
+        });
+      }
     }
     var m = new THREE.Mesh(geo, mat);
     m.castShadow = true; m.receiveShadow = true; m.name = 'ball:' + type + (number !== undefined ? ':' + number : '');
@@ -941,7 +1127,7 @@
   }
 
   DC.Table = { build: buildTable };
-  DC.Balls = { create: createBall };
+  DC.Balls = { create: createBall, cueBallPreview: cueBallPreview };
   DC.Cue = { build: buildCue,
     /* shop swatch: the butt half of the cue texture (0.62 m to the end) for a skin */
     preview: function (skin, w, h) {

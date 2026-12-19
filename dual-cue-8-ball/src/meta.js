@@ -67,6 +67,46 @@
       { id: 'ivory', name: 'Ivory & onyx', price: 9000, wins: 20, beat: 'hard', red: 0x2a2a30, yellow: 0xe9e2cc, style: 'stripe' },
       { id: 'metal', name: 'Gold & silver', price: 20000, wins: 35, beat: 'expert', red: 0xb9bec6, yellow: 0xd4a017, style: 'solid' }
     ],
+    venue: [   // the room you play in (bar.js)
+      { id: 'bar', name: 'The Corner Pocket', price: 0, desc: 'The original bar.', img: 'img/venue_bar.jpg' },
+      { id: 'bruin', name: 'Brown café', price: 3000, wins: 4, desc: 'Dutch bruin café: dark panelling, rugs, warm lamps.', img: 'img/venue_bruin.jpg' },
+      { id: 'arcade', name: 'Neon arcade', price: 9000, wins: 10, desc: 'Dark room, neon tubes, glowing cabinets.', img: 'img/venue_arcade.jpg' },
+      { id: 'casino', name: 'High-roller casino', price: 20000, wins: 20, beat: 'hard', desc: 'Red and gold, chandeliers, velvet.', img: 'img/venue_casino.jpg' },
+      { id: 'rooftop', name: 'Rooftop at night', price: 40000, wins: 35, beat: 'expert', desc: 'Open sky, city skyline, string lights.', img: 'img/venue_rooftop.jpg' }
+    ],
+    cueball: [   // your own cue ball (keeps your colour marker)
+      { id: 'classic', name: 'Classic white', price: 0, desc: 'Ivory white with your colour dot.' },
+      { id: 'marble', name: 'Marble', price: 1000, wins: 2, desc: 'Polished white marble.' },
+      { id: 'smiley', name: 'Smiley', price: 2500, wins: 5, desc: 'A grin that rolls.' },
+      { id: 'pixel', name: '8-bit', price: 5000, wins: 9, desc: 'Retro pixel pattern.' },
+      { id: 'planet', name: 'Tiny planet', price: 9000, wins: 14, desc: 'Oceans, continents and clouds.' },
+      { id: 'chrome', name: 'Chrome', price: 18000, wins: 24, beat: 'hard', desc: 'Mirror chrome.' },
+      { id: 'galaxy', name: 'Galaxy', price: 35000, wins: 40, beat: 'expert', desc: 'Swirling stars and nebula.' }
+    ],
+    frame: [   // table rails, legs and trim
+      { id: 'classic', name: 'Mahogany', price: 0, desc: 'The original wood.', sw: 'linear-gradient(90deg,#5a2312,#8a3b1d,#5a2312)' },
+      { id: 'oak', name: 'Light oak', price: 1500, wins: 3, desc: 'Pale oak, brass trim.', sw: 'linear-gradient(90deg,#a7814f,#c9a26a,#a7814f)' },
+      { id: 'ebony', name: 'Ebony', price: 4000, wins: 7, desc: 'Near-black ebony, silver trim.', sw: 'linear-gradient(90deg,#0d0b0a,#2a2320,#0d0b0a)' },
+      { id: 'ivory', name: 'Ivory lacquer', price: 8000, wins: 12, desc: 'Glossy white lacquer, chrome trim.', sw: 'linear-gradient(90deg,#d9d3c4,#f3efe6,#d9d3c4)' },
+      { id: 'steel', name: 'Brushed steel', price: 14000, wins: 18, desc: 'Industrial steel, black legs.', sw: 'linear-gradient(90deg,#6b7076,#b9bec4,#6b7076)' },
+      { id: 'gold', name: 'Ebony & gold', price: 30000, wins: 30, beat: 'expert', desc: 'Black wood, gold inlay and pocket trim.', sw: 'linear-gradient(90deg,#0d0b0a,#d4a017 48%,#f3d36b 50%,#d4a017 52%,#0d0b0a)' }
+    ],
+    whack: [   // what happens when your cue dazes the opponent
+      { id: 'thud', name: 'Thud', price: 0, desc: 'The standard knock.', icon: 'THUD' },
+      { id: 'stars', name: 'Cartoon stars', price: 1500, wins: 3, desc: 'Stars and birdies circle their head.', icon: '★ ★ ★' },
+      { id: 'chicken', name: 'Rubber chicken', price: 3500, wins: 6, desc: 'A squeak and a burst of feathers.', icon: 'SQUEAK' },
+      { id: 'comic', name: 'BONK! burst', price: 6000, wins: 10, desc: 'Comic-book BONK! with speed lines.', icon: 'BONK!' },
+      { id: 'gong', name: 'Gong', price: 11000, wins: 16, desc: 'A deep gong and a shock ring.', icon: 'GONG' },
+      { id: 'lightning', name: 'Lightning', price: 25000, wins: 28, beat: 'hard', desc: 'Thunderclap and electric sparks.', icon: 'ZAP' }
+    ],
+    win: [   // what plays when you win
+      { id: 'nod', name: 'Polite nod', price: 0, desc: 'The standard win.', icon: 'GG' },
+      { id: 'confetti', name: 'Confetti', price: 1200, wins: 2, desc: 'Confetti cannons over the table.', icon: 'CONFETTI' },
+      { id: 'cheer', name: 'Crowd cheer', price: 3000, wins: 5, desc: 'The whole bar cheers and claps.', icon: 'CHEER' },
+      { id: 'sulk', name: 'Opponent sulks', price: 6000, wins: 8, desc: 'Your opponent slumps and sulks.', icon: 'SULK' },
+      { id: 'fireworks', name: 'Fireworks', price: 9000, wins: 12, desc: 'Fireworks burst above the table.', icon: 'BOOM' },
+      { id: 'spotlight', name: 'Golden spotlight', price: 22000, wins: 25, beat: 'hard', desc: 'Lights dim, gold spotlight, trophy shine.', icon: 'GOLD' }
+    ],
     opp: [   // opponents to play against (and to appear as online)
       { id: 'bitterbal', name: 'Bitterbal Bob', price: 0, img: 'img/opp_bitterbal.jpg' },
       { id: 'geese', name: 'Meneer G. Ans', price: 800, wins: 2, img: 'img/opp_geese.jpg' },
@@ -79,6 +119,7 @@
   var st = { points: 0, owned: { cue: ['classic'], cloth: ['green'], balls: ['classic'], opp: ['bitterbal'] }, equip: { cue: 'classic', cloth: 'green', balls: 'classic' }, board: [], games: 0, wins: 0, best: -1 };
   try { var s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s) for (var k in s) st[k] = s[k]; } catch (e) {}
   if (!st.owned.opp) st.owned.opp = ['bitterbal'];
+  ['venue', 'cueball', 'frame', 'whack', 'win'].forEach(function (c) { if (!st.owned[c]) st.owned[c] = [SHOP[c][0].id]; if (!st.equip[c]) st.equip[c] = SHOP[c][0].id; });
   function lvlIdx(id) { for (var i = 0; i < LEVELS.length; i++) if (LEVELS[i].id === id) return i; return -1; }
   if (st.best == null || st.best < 0) st.best = st.board.reduce(function (m, e) { return Math.max(m, lvlIdx(e.level)); }, -1);
   var DEV = /[?&]unlockall\b/.test(location.search);   // testing: everything unlocked and owned (not saved)
@@ -89,7 +130,9 @@
   // ---- apply equipped cosmetics (before anything is built)
   var cloth = find('cloth', st.equip.cloth), balls = find('balls', st.equip.balls), cue = find('cue', st.equip.cue);
   CFG.CLOTH = cloth; CFG.COLORS.felt = cloth.color; CFG.COLORS.red = balls.red; CFG.COLORS.yellow = balls.yellow;
-  DC.SKIN = { cue: cue.skin, ballStyle: balls.style };
+  DC.SKIN = { cue: cue.skin, ballStyle: balls.style, venue: find('venue', st.equip.venue).id, cueBall: find('cueball', st.equip.cueball).id,
+    frame: find('frame', st.equip.frame).id, whack: find('whack', st.equip.whack).id, win: find('win', st.equip.win).id };
+  if (DEV) { var q = location.search.match(/[?&](venue|cueBall|frame|whack|win)=([a-z]+)/g); (q || []).forEach(function (m) { var kv = m.slice(1).split('='); DC.SKIN[kv[0]] = kv[1]; }); }   // test: ?unlockall&venue=arcade
 
   /* Points for a finished game.
    * Win: 100 x level multiplier, + speed bonus (faster than 4 min) + accuracy bonus (fewer than 30 shots).

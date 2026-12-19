@@ -144,6 +144,10 @@
       } else if (shopCat === 'balls') sw.style.background = it.style === 'stripe'
         ? 'linear-gradient(90deg,' + hex(it.red) + ' 0 50%,' + hex(it.yellow) + ' 50%), linear-gradient(#f3efe2,#f3efe2)'
         : 'linear-gradient(90deg,' + hex(it.red) + ' 0 50%,' + hex(it.yellow) + ' 50%)';
+      else if (it.img && shopCat === 'venue') { sw.className = 'sw opp'; var vi = document.createElement('img'); vi.src = it.img; vi.alt = ''; vi.onerror = function () { vi.remove(); sw.textContent = it.desc; sw.className = 'sw txt'; }; sw.appendChild(vi); }
+      else if (shopCat === 'cueball') { if (DC.Balls && DC.Balls.cueBallPreview) { sw.className = 'sw ball'; sw.appendChild(DC.Balls.cueBallPreview(it.id, 92)); } else { sw.className = 'sw txt'; sw.textContent = it.desc; } }
+      else if (shopCat === 'frame') sw.style.background = it.sw;
+      else if (shopCat === 'whack' || shopCat === 'win') { sw.className = 'sw txt icon'; sw.textContent = it.icon; }
       else if (shopCat === 'opp') { sw.className = 'sw opp'; var im = document.createElement('img'); im.src = it.img; im.alt = it.name; sw.appendChild(im); }
       else if (DC.Cue && DC.Cue.preview) sw.appendChild(DC.Cue.preview(it.skin, 360, 46));
       if (shopCat === 'balls' && it.style === 'stripe') sw.style.backgroundSize = '100% 40%, 100% 100%', sw.style.backgroundRepeat = 'no-repeat', sw.style.backgroundPosition = 'center, center';
@@ -165,7 +169,7 @@
         if (shopCat === 'opp') { UI.refreshChars(); $('opponentSel').value = it.id; $('opponentSel').dispatchEvent(new Event('change')); UI.renderShop(onEquip); return; }
         M.equip(shopCat, it.id); if (onEquip) onEquip();
       };
-      d.appendChild(sw); d.appendChild(t); if (stats) d.appendChild(stats); d.appendChild(p); d.appendChild(btn); box.appendChild(d); stats = null;
+      d.appendChild(sw); d.appendChild(t); if (it.desc && shopCat !== 'cue') { var ds = document.createElement('i'); ds.className = 'desc'; ds.textContent = it.desc; d.appendChild(ds); } if (stats) d.appendChild(stats); d.appendChild(p); d.appendChild(btn); box.appendChild(d); stats = null;
     });
   };
   var boardLvl = 'all', boardBy = 'time';

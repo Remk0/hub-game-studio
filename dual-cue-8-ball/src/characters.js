@@ -471,8 +471,8 @@
     var startPos = opts.start || { x: -OHX - PATH_D, z: 0.45 };
     var s = path.param(startPos.x, startPos.z, prm).s, vS = 0, walking = false;
     var rootOut = { x: 0, v: 0 }, yaw = { x: 0, v: 0 }, gait = { x: 0, v: 0 }, phase = 0;
-    var W = { loco: { x: 1, v: 0 }, aim: { x: 0, v: 0 }, dazed: { x: 0, v: 0 }, win: { x: 0, v: 0 }, lose: { x: 0, v: 0 } };
-    var WK = { loco: 10, aim: 9, dazed: 15, win: 10, lose: 8 };
+    var W = { loco: { x: 1, v: 0 }, aim: { x: 0, v: 0 }, dazed: { x: 0, v: 0 }, win: { x: 0, v: 0 }, lose: { x: 0, v: 0 }, sulk: { x: 0, v: 0 } };
+    var WK = { loco: 10, aim: 9, dazed: 15, win: 10, lose: 8, sulk: 4 };
     var pull = { x: 0, v: 0 }, shootT = -1, pull0 = 0;
     var rec = { x: 0, z: 0, vx: 0, vz: 0 };
     var starW = { x: 0, v: 0 }, wkW = { x: 0, v: 0 };
@@ -481,7 +481,7 @@
     var addressing = false;
     path.point(s, pp); yaw.x = Math.atan2(-pp.nx, -pp.nz);
 
-    var poses = { loco: makePose(), aim: makePose(), dazed: makePose(), win: makePose(), lose: makePose() };
+    var poses = { loco: makePose(), aim: makePose(), dazed: makePose(), win: makePose(), lose: makePose(), sulk: makePose() };
     var P = makePose();
     var GRIPY = STAND + D.spine - D.shoulderY - 0.457 * kG;                   // idle grip height
     var GN = Math.sqrt(1 + 0.045 * 0.045 + 0.02 * 0.02);
@@ -724,6 +724,33 @@
       standFeet(p, 0.11, 0.18);
     }
 
+    // sulk (a shop victory celebration): heavier than 'lose' - slumped, chin on the chest, shoulders dropped, arms limp,
+    // the cue dragging on the floor; a slow deep sigh every ~3.4 s and a sullen scuff of the right foot.
+    function poseSulk(p) {
+      var t = animT, cyc = (t % 3.4) / 3.4, sigh = cyc < 0.35 ? Math.sin(cyc / 0.35 * PI) : 0, slump = 1 - 0.35 * sigh;
+      var scuffP = ((t + 1.7) % 3.4) / 3.4, scuff = scuffP < 0.22 ? Math.sin(scuffP / 0.22 * PI) : 0;
+      p.pel.set(root.x, STAND - (LEGS === 'biped' ? 0.07 * kL : 0.025 * kH) + 0.01 * sigh * kH, root.z).addScaledVector(F, -0.03 * kH);
+      p.pelL.copy(Lf); p.pelL.y = 0.04;
+      tv.copy(UP).addScaledVector(F, 0.22 * slump).addScaledVector(Lf, 0.05).normalize(); p.mid.copy(p.pel).addScaledVector(tv, H);
+      tv.copy(UP).addScaledVector(F, 0.75 * slump).addScaledVector(Lf, 0.06).normalize(); p.chest.copy(p.mid).addScaledVector(tv, H);
+      p.chest.y += (-0.045 + 0.03 * sigh) * kH;                                          // the whole shoulder line sags
+      p.chL.copy(Lf); p.chL.y = 0.07;                                                     // a sulky tilt
+      p.neck.set(0, 0.35 + 0.25 * sigh, 0).addScaledVector(F, 0.95).addScaledVector(Lf, 0.12);
+      p.look.copy(F).multiplyScalar(0.3).addScaledVector(Lf, 0.15 + 0.1 * Math.sin(t * 0.5)); p.look.y = -1;
+      p.headUp.copy(UP).addScaledVector(F, 0.9).addScaledVector(Lf, 0.15);
+      shoulderApprox(tv2, p, 1); tv2.y -= 0.03 * kH;
+      p.handL.copy(tv2).addScaledVector(Lf, 0.02 * kA).addScaledVector(F, (0.12 + 0.02 * Math.sin(t * 1.1)) * kA); p.handL.y -= ARM * 0.99;
+      p.hLd.set(0, -1, 0).addScaledVector(F, 0.15); p.hLn.copy(Lf); p.elL.copy(F).multiplyScalar(-1).addScaledVector(Lf, 0.25);
+      shoulderApprox(tv2, p, -1); tv2.y -= 0.03 * kH;
+      p.grip.copy(tv2).addScaledVector(Lf, -0.06 * kG).addScaledVector(F, 0.16 * kG); p.grip.y -= 0.53 * kG;
+      p.cueDir.set(0, -1, 0).addScaledVector(F, 0.08).addScaledVector(Lf, 0.2);        // limp: butt on the floor, the tip drooping away
+      p.cueG = clamp(cueLen - (p.grip.y - 0.012) * 1.0236, 0.15, cueLen - 0.15);
+      p.elR.copy(F).multiplyScalar(-1).addScaledVector(Lf, -0.4);
+      standFeet(p, 0.09, 0.1);
+      p.footR.addScaledVector(F, 0.07 * scuff * kL).addScaledVector(Lf, -0.02 * scuff * kL); p.footR.y += 0.025 * scuff * kL;
+      p.knL.copy(F).addScaledVector(Lf, 0.25); p.knR.copy(F).addScaledVector(Lf, -0.25);   // knees turned in
+    }
+
     // ---------------- solver: pose -> joint world positions + rotations relative to rest ----------------
     function ik2(a, target, l1, l2, pole, mid, end) {
       ikN.subVectors(target, a);
@@ -881,7 +908,7 @@
       }
 
       // -- blend weights --
-      var base = state === 'dazed' ? 'dazed' : state === 'win' ? 'win' : state === 'lose' ? 'lose' : aimOK ? 'aim' : 'loco';
+      var base = state === 'dazed' ? 'dazed' : state === 'win' ? 'win' : state === 'lose' ? 'lose' : state === 'sulk' ? 'sulk' : aimOK ? 'aim' : 'loco';
       var sum = 0;
       for (k2 in W) { spring(W[k2], k2 === base ? 1 : 0, WK[base] > WK[k2] ? WK[base] : WK[k2], dt); if (W[k2].x < 0) W[k2].x = 0; sum += W[k2].x; }
       poseClear(P);
@@ -893,6 +920,7 @@
         else if (k2 === 'aim') { computeStance(cur, stC); poseAim(pz, stC); }
         else if (k2 === 'dazed') poseDazed(pz);
         else if (k2 === 'win') poseWin(pz);
+        else if (k2 === 'sulk') poseSulk(pz);
         else poseLose(pz);
         poseAdd(P, pz, w);
       }
@@ -1027,10 +1055,10 @@
       state = st;
     }
     function setState(st) {
-      if (['idle', 'aim', 'charge', 'shoot', 'dazed', 'whack', 'win', 'lose'].indexOf(st) < 0) return;
+      if (['idle', 'aim', 'charge', 'shoot', 'dazed', 'whack', 'win', 'lose', 'sulk'].indexOf(st) < 0) return;
       if (st === 'whack') { if (state !== 'whack') whack(null, null); return; }
       if (state === 'whack') {
-        if (st === 'dazed' || st === 'win' || st === 'lose') { if (wk.phase === 1) { wk.phase = 0; wk.cb = null; } setStateInternal(st); }
+        if (st === 'dazed' || st === 'win' || st === 'lose' || st === 'sulk') { if (wk.phase === 1) { wk.phase = 0; wk.cb = null; } setStateInternal(st); }
         else resumeState = st;       // applied when the cue is back in the hand
         return;
       }

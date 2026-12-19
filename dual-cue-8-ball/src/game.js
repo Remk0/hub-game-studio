@@ -54,7 +54,7 @@
   }
 
   var canvas = UI.$('view'), settings = UI.settings;
-  var R, scene, camera, bar, table, world, opp = null, cues = [null, null], guide, particles, fxLight;
+  var R, scene, camera, bar, table, world, opp = null, cues = [null, null], guide, particles, fxLight, cos = null, celebrating = null, flashTint = [0.5, 0.42, 0.2];
   var balls = {}, G = null, ai = null, session = null, net = { offset: null, simTime: 0, sendT: 0, aimT: 0, wasMoving: 0 };
   var mode = 'menu', paused = false, view = 'chase', muted = false;
   var timeNow = 0, lastFrame = 0, timeScale = 1, shake = 0, dazeFx = 0, introT = 0, slowT = 0;
@@ -81,6 +81,7 @@
     world = DC.Physics.createWorld(CFG);
     guide = FX.createGuide(scene); particles = FX.createParticles(scene);
     fxLight = new THREE.PointLight(0xffffff, 0, 2.2, 2); fxLight.position.set(0, CFG.SURFACE_Y + 0.25, 0); scene.add(fxLight);
+    if (FX.createCosmetics) cos = FX.createCosmetics(scene, camera, cosHooks);
     cues[0] = DC.Cue.build({ player: 0, quality: settings.quality }); cues[1] = DC.Cue.build({ player: 1, quality: settings.quality });
     scene.add(cues[0].group); cues[0].group.visible = false; cues[1].group.visible = false;
     buildOpponent(1);
@@ -127,7 +128,22 @@
     var w = window.innerWidth, h = window.innerHeight;
     R.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix();
     particles.setScale(R.renderer.domElement.height, camera.fov);
+    if (cos) cos.setScale(R.renderer.domElement.height, camera.fov);
   }
+
+  // ---------------------------------------------------------------- shop cosmetics (local only: nothing goes over the network)
+  function skin(k, d) { return (DC.SKIN && DC.SKIN[k]) || d; }
+  var cosHooks = {
+    head: function (v) { if (!opp) return false; return opp.getHeadPosition(v); },
+    headR: function () { return opp && opp.rig && opp.rig.dims ? opp.rig.dims.headR : 0.12; },
+    body: function (v) { var N = opp && opp.rig && opp.rig.nodes; if (!N || !N.pelvis) return false; N.pelvis.node.getWorldPosition(v); return v; },
+    sound: function (name, x, z) { au('fx', name, panAt(x, z)); },
+    flash: function (k, tint) { flash = Math.max(flash, k); flashTint = tint; },
+    shake: function (k) { shake += k; },
+    light: function (rgb, x, y, z, k) { fxLight.color.setRGB(rgb[0], rgb[1], rgb[2]); fxLight.position.set(x, y, z); fxLightT = Math.max(fxLightT, k); },
+    dim: function (k) { if (bar) bar.setDim(k); }
+  };
+  function stopCosmetics() { celebrating = null; if (cos) cos.clear(); }
 
   // ================================================================== table setup
   function rack() {
@@ -166,6 +182,7 @@
       chars: kind === 'cpu' ? null : net.chars
     };
     mode = 'play'; paused = false; view = 'chase'; timeScale = 1; shake = 0; whack = null; countShown = 9; introT = 0;
+    stopCosmetics();
     net.offset = null; net.simTime = G.time; net.sendT = 0;
     table.setPocketMarker(0, null); table.setPocketMarker(1, null);
     rack();
@@ -187,6 +204,7 @@
   function toMenu() {
     if (session) { session.close(); session = null; }
     G = null; ai = null; mode = 'menu'; paused = false; timeScale = 1;
+    stopCosmetics();
     ['hud', 'lobby', 'win', 'pause'].forEach(UI.hide); UI.show('menu');
     if (document.exitPointerLock) document.exitPointerLock();
     au('setDazed', false); au('setSlowmo', false); au('setCharge', null);
@@ -292,7 +310,11 @@
       G.winner = ev.w; G.winEv = ev; G.overAt = timeNow + 2.2; G.charging = false; au('setCharge', null);
       var won = ev.w === me;
       UI.popup(won ? 'You win!' : 'You lose', { color: won ? '#ffc928' : '#9aa', size: 'big' });
-      au('ui', won ? 'win' : 'lose');
+      celebrating = won ? skin('win', 'nod') : null;
+      if (celebrating === 'spotlight') au('fx', 'spotlight', 0, 0.75); else au('ui', won ? 'win' : 'lose');
+      if (celebrating === 'cheer') au('fx', 'cheer', 0, 0.15);
+      if (celebrating === 'sulk') au('fx', 'sulk', 0, 1.1);
+      if (won && cos && celebrating !== 'nod') { var mcb = cueBallOf(me); cos.win(celebrating, mcb && mcb.active ? tA.set(mcb.x, CFG.SURFACE_Y, mcb.z) : (ev.pk != null ? pocketPos(ev.pk, tA) : tA.set(0, CFG.SURFACE_Y, 0))); }
       if (won) for (var i = 0; i < 5; i++) particles.emit({ x: (Math.random() - 0.5) * 1.6, y: CFG.SURFACE_Y + 1.0, z: (Math.random() - 0.5) * 0.8, n: 40, color: PRGB[me], speed: 1.6, up: 1.2, life: 2.2, size: 0.02, gravity: 1.2 });
     }
   }
@@ -337,7 +359,8 @@
       c.group.visible = true;
       whack = { t: 0, dur: 0.42, back: 0.36, from: c.group.getWorldPosition(new V3()), fromQ: c.group.quaternion.clone(), target: head, hit: false };
       whack.from.add(tA.set(0, 0, c.length / 2).applyQuaternion(whack.fromQ));
-      au('whack', panAt(head.x, head.z), whack.dur);
+      whack.style = skin('whack', 'thud');
+      au('whack', panAt(head.x, head.z), whack.dur, 0, whack.style);
       G.charging = false; au('setCharge', null);
     } else if (opp) {
       opp.whack(camera.position.clone().add(tA.set(0, -0.08, 0)), function () { shake += 1.6; flash = 1; UI.popup('Bonk!', { color: '#ffe14a', size: 'big' }); });
@@ -359,8 +382,10 @@
     c.group.quaternion.copy(tQ2); c.group.position.copy(tA).sub(tB.set(0, 0, half).applyQuaternion(tQ2));
     if (!out && !w.hit) {
       w.hit = true; shake += 0.7;
-      var s = screenOf(w.target); UI.popup('Bonk!', { x: s.x, y: s.y, color: '#ffe14a', size: 'big' });
-      particles.emit({ x: w.target.x, y: w.target.y, z: w.target.z, n: 26, color: [1.8, 1.4, 0.3], speed: 1.4, up: 0.6, life: 0.6, size: 0.018, gravity: 2.5 });
+      var s = screenOf(w.target), WORD = { chicken: ['Squawk!', '#ffffff'], gong: ['GONG!', '#ffb340'], lightning: ['Zap!', '#9fd6ff'] }[w.style] || ['Bonk!', '#ffe14a'];
+      if (w.style !== 'comic') UI.popup(WORD[0], { x: s.x, y: s.y, color: WORD[1], size: 'big' });
+      if (w.style === 'thud' || !cos) particles.emit({ x: w.target.x, y: w.target.y, z: w.target.z, n: 26, color: [1.8, 1.4, 0.3], speed: 1.4, up: 0.6, life: 0.6, size: 0.018, gravity: 2.5 });
+      else cos.whack(w.style, w.target, Math.max(0.3, G.dazedUntil[1 - G.local] - G.time));
       if (opp) { tB.copy(w.target).sub(w.from).setY(0).normalize(); opp.hitReact(tB.x, tB.z); }
     }
   }
@@ -493,7 +518,7 @@
     if (!G) { if (oppState !== 'idle') { opp.setState('idle'); oppState = 'idle'; } opp.update(dt, timeNow); return; }
     var o = 1 - G.local, cb = cueBallOf(o), st;
     if (oppStroke > 0) oppStroke -= dt;
-    if (G.winner != null) st = G.winner === o ? 'win' : 'lose';
+    if (G.winner != null) st = G.winner === o ? 'win' : (celebrating === 'sulk' ? 'sulk' : 'lose');
     else if (isDazed(o)) st = 'dazed';
     else if (oppStroke > 0) st = 'shoot';
     else if (G.charge[o] > 0.02) st = 'charge';
@@ -599,7 +624,9 @@
     // post effects
     shake *= Math.exp(-7 * dtReal); flash *= Math.exp(-6 * dtReal);
     var dz = G && mode === 'play' && isDazed(G.local) ? 1 : 0; dazeFx += (dz - dazeFx) * Math.min(1, dtReal * 8);
-    R.fx.daze = dazeFx; R.fx.flash.set(flash * 0.5, flash * 0.42, flash * 0.2);
+    if (cos) cos.update(dtReal);
+    if (flash < 0.02) flashTint = [0.5, 0.42, 0.2];
+    R.fx.daze = dazeFx; R.fx.flash.set(flash * flashTint[0], flash * flashTint[1], flash * flashTint[2]);
     R.fx.saturation = lerp(1.06, 0.7, clamp(1 - timeScale, 0, 1));
     if (fxLightT > 0) { fxLightT -= dtReal * 2.2; fxLight.intensity = Math.max(0, fxLightT) * 5; }
     R.render(scene, camera, timeNow);
@@ -677,7 +704,7 @@
       stats: [{ v: ((t / 60) | 0) + ':' + ('0' + (t % 60)).slice(-2), l: 'Time' }, { v: G.stats.shots[me] || '–', l: 'Shots' }, { v: res ? '+' + res.earned : '–', l: 'Points' }],
       againLabel: G.kind === 'guest' ? 'Ask for a rematch' : 'Play again' });
     if (document.exitPointerLock) document.exitPointerLock();
-    if (bar) bar.setDim(0.75);
+    if (bar) bar.setDim(cos && cos.dimLevel() != null ? cos.dimLevel() : 0.75);
   }
 
   // ================================================================== camera
@@ -711,6 +738,7 @@
   }
   function updateCamera(dt) {
     var lam = 2.2, tp = tA, tl = tB;
+    if (G && mode === 'play' && view === 'free') return;   // test hook camera
     if (!G || mode !== 'play') {
       var an = timeNow * 0.06 + 0.6; tp.set(Math.cos(an) * 3.1, 1.72, Math.sin(an) * 2.7); tl.set(0, CFG.SURFACE_Y + 0.05, 0);
     } else if (G.winner != null) {
@@ -773,11 +801,11 @@
   // test hooks (used by the headless checks; harmless in normal play)
   window.__dc = {
     get G() { return G; }, get world() { return world; }, get opp() { return opp; }, get camera() { return camera; }, get session() { return session; },
-    start: function (kind, ch) { if (ch) settings.opponent = ch; beginMatch(kind || 'cpu', ['You', charName(ownChar(settings.opponent))]); }, chars: function () { return CHARS; }, oppChar: function () { return oppChar; }, handlers: handlers, input: input,
+    start: function (kind, ch) { if (ch) settings.opponent = ch; beginMatch(kind || 'cpu', ['You', charName(validChar(settings.opponent))]); }, chars: function () { return CHARS; }, oppChar: function () { return oppChar; }, handlers: handlers, input: input,
     tick: function (n, dt) { for (var i = 0; i < (n || 1); i++) frameStep(dt || 1 / 60); },
     sim: function (seconds, dt) { dt = dt || 1 / 60; var save = R.render; R.render = function () {}; for (var t = 0; t < seconds; t += dt) frameStep(dt); R.render = save; frameStep(dt); },
     strike: function (p, a, v, tx, ty) { G.aim[p] = a; doStrike(p, { dirX: Math.cos(a), dirZ: Math.sin(a), speed: v, tipX: tx || 0, tipY: ty || 0 }); },
-    whack: function (p) { requestWhack(p); }, view: function (v) { view = v; }, look: function (px, py, pz, lx, ly, lz) { view = 'free'; camera.position.set(px, py, pz); camera.lookAt(lx, ly, lz); frameStep(1 / 60); }, cam: function (d, h) { camDist = d; camH = h; },
+    whack: function (p) { requestWhack(p); }, forceWin: function (p) { if (G && G.winner == null) emit({ k: 'win', w: p, by: p, ok: true, early: false, pk: 0 }); }, view: function (v) { view = v; }, look: function (px, py, pz, lx, ly, lz) { view = 'free'; camera.position.set(px, py, pz); camera.lookAt(lx, ly, lz); frameStep(1 / 60); }, cam: function (d, h) { camDist = d; camH = h; },
     canShoot: function (p) { return canShoot(p); }, canWhack: function (p) { return canWhack(p); },
     headless: function (on) { if (on === false) { if (R._render) R.render = R._render; return; } if (!R._render) R._render = R.render; R.render = function () {}; }, loop: function (fps) { var last = performance.now(); setInterval(function () { var n = performance.now(); frameStep(Math.min((n - last) / 1000, 0.05)); last = n; }, 1000 / fps); },
     lobby: function () { return lobbyState; }, net: net, balls: function () { return balls; },
