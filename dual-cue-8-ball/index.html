@@ -2,9 +2,11 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <title>Dual Cue 8 Ball</title>
-<link rel="stylesheet" href="styles.css?v=1797646453">
+<link rel="stylesheet" href="styles.css?v=1797671402">
 </head>
 <body>
 <canvas id="view"></canvas>
@@ -33,6 +35,13 @@
   <div id="popups"></div>
   <div id="daze"><span>Dazed</span></div>
   <div id="net"></div>
+  <div id="touchUI">
+    <button id="tPause" class="tbtn small" aria-label="Pause">II</button>
+    <button id="tView" class="tbtn small" aria-label="Camera view">VIEW</button>
+    <div class="tfine"><button id="tLeft" class="tbtn" aria-label="Fine aim left">&#9664;</button><button id="tRight" class="tbtn" aria-label="Fine aim right">&#9654;</button></div>
+    <button id="tShoot" class="tbtn shoot">SHOOT<small>hold · release</small></button>
+  </div>
+  <div id="rotate"><div>&#10227;</div><b>Turn your phone sideways</b><span>The table plays best in landscape.</span></div>
 </div>
 
 <section id="menu" class="overlay">
@@ -153,29 +162,29 @@
 <script src="lib/UnrealBloomPass.js"></script>
 <script src="lib/peerjs.min.js"></script>
 <script src="lib/GLTFLoader.js"></script>
-<script src="models/bitterbal.js?v=1797646453"></script>
-<script src="models/geese.js?v=1797646453"></script>
-<script src="models/shark.js?v=1797646453"></script>
-<script src="models/automaton.js?v=1797646453"></script>
-<script src="models/sloth.js?v=1797646453"></script>
-<script src="src/config.js?v=1797646453"></script>
-<script src="src/render.js?v=1797646453"></script>
-<script src="src/meta.js?v=1797646453"></script>
-<script src="src/physics.js?v=1797646453"></script>
-<script src="src/audio.js?v=1797646453"></script>
-<script src="src/patterns.js?v=1797646453"></script>
-<script src="src/table.js?v=1797646453"></script>
-<script src="src/bar.js?v=1797646453"></script>
-<script src="src/wear.js?v=1797646453"></script>
-<script src="src/wear_hats.js?v=1797646453"></script>
-<script src="src/wear_eyes.js?v=1797646453"></script>
-<script src="src/wear_smoke.js?v=1797646453"></script>
-<script src="src/characters.js?v=1797646453"></script>
-<script src="src/ai.js?v=1797646453"></script>
-<script src="src/net.js?v=1797646453"></script>
-<script src="src/ui.js?v=1797646453"></script>
-<script src="src/fx.js?v=1797646453"></script>
-<script src="src/fur.js?v=1797646453"></script>
-<script src="src/game.js?v=1797646453"></script>
+<script src="models/bitterbal.js?v=1797671402"></script>
+<script src="models/geese.js?v=1797671402"></script>
+<script src="models/shark.js?v=1797671402"></script>
+<script src="models/automaton.js?v=1797671402"></script>
+<script src="models/sloth.js?v=1797671402"></script>
+<script src="src/config.js?v=1797671402"></script>
+<script src="src/render.js?v=1797671402"></script>
+<script src="src/meta.js?v=1797671402"></script>
+<script src="src/physics.js?v=1797671402"></script>
+<script src="src/audio.js?v=1797671402"></script>
+<script src="src/patterns.js?v=1797671402"></script>
+<script src="src/table.js?v=1797671402"></script>
+<script src="src/bar.js?v=1797671402"></script>
+<script src="src/wear.js?v=1797671402"></script>
+<script src="src/wear_hats.js?v=1797671402"></script>
+<script src="src/wear_eyes.js?v=1797671402"></script>
+<script src="src/wear_smoke.js?v=1797671402"></script>
+<script src="src/characters.js?v=1797671402"></script>
+<script src="src/ai.js?v=1797671402"></script>
+<script src="src/net.js?v=1797671402"></script>
+<script src="src/ui.js?v=1797671402"></script>
+<script src="src/fx.js?v=1797671402"></script>
+<script src="src/fur.js?v=1797671402"></script>
+<script src="src/game.js?v=1797671402"></script>
 </body>
 </html>

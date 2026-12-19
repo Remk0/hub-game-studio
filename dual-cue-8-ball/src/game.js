@@ -61,6 +61,9 @@
   var mode = 'menu', paused = false, view = 'chase', muted = false;
   var timeNow = 0, lastFrame = 0, timeScale = 1, shake = 0, dazeFx = 0, introT = 0, slowT = 0;
   var input = { aim: 0, pitch: 0, held: false, consumed: false, keys: {}, locked: false };
+  /* phones and tablets: touch controls instead of mouse + keyboard */
+  var TOUCH = !!((window.matchMedia && matchMedia('(pointer: coarse)').matches) || (navigator.maxTouchPoints > 0 && 'ontouchstart' in window));
+  if (TOUCH) document.documentElement.classList.add('touch');
   var camPos = new V3(3.2, 1.8, 2.6), camLook = new V3(0, CFG.SURFACE_Y, 0), camDist = 1.05, camH = 0.42, anchor = new V3();
   var tA = new V3(), tB = new V3(), tC = new V3(), tQ = new THREE.Quaternion(), tQ2 = new THREE.Quaternion();
   var lim = { halfX: 3, halfZ: 3, maxY: 2.6 };
@@ -195,7 +198,7 @@
       stats: { shots: [0, 0], pots: [0, 0], whacks: [0, 0] }, overAt: 0, shownWin: false,
       chars: kind === 'cpu' ? null : net.chars
     };
-    mode = 'play'; paused = false; view = 'chase'; timeScale = 1; shake = 0; whack = null; countShown = 9; introT = 0;
+    mode = 'play'; document.documentElement.classList.add('playing'); paused = false; view = 'chase'; timeScale = 1; shake = 0; whack = null; countShown = 9; introT = 0;
     stopCosmetics();
     net.offset = null; net.simTime = G.time; net.sendT = 0;
     table.setPocketMarker(0, null); table.setPocketMarker(1, null);
@@ -217,11 +220,15 @@
     UI.setDaze(false); UI.setDazedPanel(0, false); UI.setDazedPanel(1, false); UI.setNet('');
     ['menu', 'lobby', 'win', 'pause', 'setup'].forEach(UI.hide); UI.show('hud');
     UI.hint(G.mode === 'ta' ? 'Solo: clear your 7 reds, then the 8 in your marked pocket. <b>Scratch +10 s</b>'
+      : TOUCH ? '<b>Drag</b> to aim · <b>◀ ▶</b> fine aim · hold <b>SHOOT</b> · tap the <b>spin ball</b> · pinch to zoom'
       : '<b>Mouse</b> aim · hold <b>Space</b> to charge · <b>WASD</b> spin · <b>F</b> whack · <b>V</b> view', 9000);
     if (G.mode === 'tour' && DC.Meta && DC.Meta.tour()) { var tr = DC.Meta.tour(); setTimeout(function () { if (G && G.time < 0) UI.popup('Round ' + (tr.round + 1) + ' of ' + tr.total + ' · game ' + (tr.w + tr.l + 1), { color: '#ffc928' }); }, 400); }
     if (bar) bar.setDim(1);
     au('init'); au('startAmbience'); au('setDazed', false); au('setSlowmo', false); au('music', track(), 1);
-    if (!QS && canvas.requestPointerLock && document.pointerLockElement !== canvas) { try { canvas.requestPointerLock(); } catch (e) {} }
+    if (TOUCH) {   // phone: go full screen and sideways where the browser allows it
+      var de = document.documentElement;
+      try { if (!document.fullscreenElement && de.requestFullscreen) de.requestFullscreen().then(function () { if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(function () {}); }).catch(function () {}); } catch (e) {}
+    } else if (!QS && canvas.requestPointerLock && document.pointerLockElement !== canvas) { try { canvas.requestPointerLock(); } catch (e) {} }
   }
   function startTourGame() {
     var t = DC.Meta && DC.Meta.tour(); if (!t) return;
@@ -230,7 +237,7 @@
   }
   function toMenu() {
     if (session) { session.close(); session = null; }
-    G = null; ai = null; mode = 'menu'; paused = false; timeScale = 1;
+    G = null; ai = null; mode = 'menu'; document.documentElement.classList.remove('playing'); paused = false; timeScale = 1;
     stopCosmetics();
     ['hud', 'lobby', 'win', 'pause'].forEach(UI.hide); UI.show('menu');
     if (document.exitPointerLock) document.exitPointerLock();
@@ -427,7 +434,8 @@
 
   // ================================================================== local input
   function bindInput() {
-    canvas.addEventListener('click', function () { if (mode === 'play' && !input.locked && canvas.requestPointerLock) canvas.requestPointerLock(); });
+    canvas.addEventListener('click', function () { if (!TOUCH && mode === 'play' && !input.locked && canvas.requestPointerLock) canvas.requestPointerLock(); });
+    if (TOUCH) bindTouch();
     document.addEventListener('pointerlockchange', function () {
       input.locked = document.pointerLockElement === canvas;
       if (!input.locked) { input.held = false; if (mode === 'play' && G && G.winner == null && !QS) setPaused(true); }
@@ -459,9 +467,54 @@
     window.addEventListener('keyup', function (e) { input.keys[e.code] = false; if (e.code === 'Space') input.held = false; });
     window.addEventListener('blur', function () { input.keys = {}; input.held = false; });
   }
+  /* touch: drag the table to aim (slow drags are finer), pinch to zoom, on-screen SHOOT / fine-aim / view / pause, drag the spin ball */
+  function bindTouch() {
+    var pts = {}, pinch = null;
+    function list() { return Object.keys(pts).map(function (k) { return pts[k]; }); }
+    canvas.addEventListener('touchstart', function (e) {
+      [].forEach.call(e.changedTouches, function (t) { pts[t.identifier] = { x: t.clientX, y: t.clientY }; });
+      var l = list(); if (l.length === 2) pinch = { d: Math.hypot(l[0].x - l[1].x, l[0].y - l[1].y), c: camDist };
+      e.preventDefault();
+    }, { passive: false });
+    canvas.addEventListener('touchmove', function (e) {
+      [].forEach.call(e.changedTouches, function (t) {
+        var o = pts[t.identifier]; if (!o) return;
+        var dx = t.clientX - o.x, dy = t.clientY - o.y; o.x = t.clientX; o.y = t.clientY;
+        if (Object.keys(pts).length === 1 && mode === 'play') {
+          var k = 0.0009 + Math.min(0.0035, Math.abs(dx) * 0.00025);   // slow drag = fine, fast swipe = big turn
+          input.aim += dx * k; input.pitch += dy * 0.0025;
+        }
+      });
+      var l = list(); if (l.length === 2 && pinch) camDist = clamp(pinch.c * pinch.d / Math.max(20, Math.hypot(l[0].x - l[1].x, l[0].y - l[1].y)), 0.7, 1.9);
+      e.preventDefault();
+    }, { passive: false });
+    function end(e) { [].forEach.call(e.changedTouches, function (t) { delete pts[t.identifier]; }); if (list().length < 2) pinch = null; }
+    canvas.addEventListener('touchend', end); canvas.addEventListener('touchcancel', end);
+    function hold(id, on, off) {
+      var el = document.getElementById(id); if (!el) return;
+      el.addEventListener('pointerdown', function (e) { e.preventDefault(); try { el.setPointerCapture(e.pointerId); } catch (x) {} el.classList.add('down'); on(); });
+      ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (n) { el.addEventListener(n, function () { el.classList.remove('down'); if (off) off(); }); });
+    }
+    hold('tShoot', function () { input.held = true; }, function () { input.held = false; });
+    hold('tLeft', function () { input.keys.TouchL = true; }, function () { input.keys.TouchL = false; });
+    hold('tRight', function () { input.keys.TouchR = true; }, function () { input.keys.TouchR = false; });
+    hold('tView', function () { view = view === 'chase' ? 'wide' : 'chase'; });
+    hold('tPause', function () { if (mode === 'play') setPaused(true); });
+    hold('whack', function () { tryWhack(); });
+    var sb = document.getElementById('spinBall'), spinOn = false;
+    function spinAt(e) {
+      if (!G) return; var r = sb.getBoundingClientRect(), x = ((e.clientX - r.left) / r.width) * 2 - 1, y = 1 - ((e.clientY - r.top) / r.height) * 2, n = Math.hypot(x, y);
+      if (n > 1) { x /= n; y /= n; } G.tip.x = x; G.tip.y = y;
+    }
+    sb.addEventListener('pointerdown', function (e) { spinOn = true; try { sb.setPointerCapture(e.pointerId); } catch (x) {} spinAt(e); e.preventDefault(); });
+    sb.addEventListener('pointermove', function (e) { if (spinOn) spinAt(e); });
+    ['pointerup', 'pointercancel'].forEach(function (n) { sb.addEventListener(n, function () { spinOn = false; }); });
+    sb.addEventListener('dblclick', function () { if (G) G.tip.x = G.tip.y = 0; });
+  }
   function setPaused(on) {
     if (!G || G.winner != null) return;
     paused = on; UI.show('pause', on);
+    if (TOUCH) return;
     if (!on && canvas.requestPointerLock && !QS) { try { canvas.requestPointerLock(); } catch (e) {} }
     else if (on && document.exitPointerLock) document.exitPointerLock();
   }
@@ -475,7 +528,7 @@
   function updateLocal(dt) {
     var p = G.local, can = canShoot(p) && !paused, dazed = isDazed(p), k = input.keys;
     if (!dazed) {
-      G.aim[p] += input.aim + ((k.ArrowRight ? 1 : 0) - (k.ArrowLeft ? 1 : 0)) * dt * (k.ShiftLeft || k.ShiftRight ? 0.12 : 0.9);
+      G.aim[p] += input.aim + ((k.ArrowRight ? 1 : 0) - (k.ArrowLeft ? 1 : 0)) * dt * (k.ShiftLeft || k.ShiftRight ? 0.12 : 0.9) + ((k.TouchR ? 1 : 0) - (k.TouchL ? 1 : 0)) * dt * 0.14;
       camH = clamp(camH + input.pitch, 0.2, 0.8);
     } else G.aim[p] += Math.sin(timeNow * 9) * dt * 0.9;                 // you can't hold a line while seeing stars
     input.aim = 0; input.pitch = 0;

@@ -6,7 +6,7 @@
   function show(id, on) { $(id).classList.toggle('hidden', on === false); if (id === 'menu' && on !== false && UI.refreshMenu) UI.refreshMenu(); }
   function hide(id) { $(id).classList.add('hidden'); }
 
-  var settings = { name: '', difficulty: 'normal', quality: 'medium', volume: 0.8, opponent: 'bitterbal', character: 'bitterbal' };
+  var settings = { name: '', difficulty: 'normal', quality: (window.matchMedia && matchMedia('(pointer: coarse)').matches) ? 'low' : 'medium', volume: 0.8, opponent: 'bitterbal', character: 'bitterbal' };
   try { var saved = JSON.parse(localStorage.getItem('dc8.settings') || '{}'); for (var k in saved) if (k in settings) settings[k] = saved[k]; } catch (e) {}
   function save() { try { localStorage.setItem('dc8.settings', JSON.stringify(settings)); } catch (e) {} }
 
