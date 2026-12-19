@@ -326,14 +326,14 @@
   function openSetup(mode) {
     setupMode = mode; var M = DC.Meta;
     $('setupKicker').textContent = mode === 'cpu' ? '1v1 vs bot' : 'Online match';
-    $('setupTitle').textContent = mode === 'cpu' ? 'Choose your opponent' : 'How you appear to your friend';
+    $('setupTitle').textContent = mode === 'cpu' ? 'Pick a difficulty, then tap your opponent' : 'Tap how you appear to your friend';
     $('btnSetupGo').textContent = mode === 'cpu' ? 'Play' : 'Continue to lobby';
     var key = mode === 'cpu' ? 'opponentSel' : 'characterSel', box = $('setupTiles'); box.innerHTML = '';
     charList.forEach(function (c) {
       var own = !M || M.owns('opp', c.id), d = document.createElement('div');
       d.className = 'ptile' + ($(key).value === c.id ? ' on' : '') + (own ? '' : ' locked');
       d.innerHTML = (c.id === 'mannequin' ? '<div class="ph">?</div>' : '<img src="img/opp_' + c.id + '.jpg" alt="">') + '<b>' + c.name + '</b>' + (own ? '' : '<i>Locked · see shop</i>');
-      if (own) d.onclick = function () { $(key).value = c.id; $(key).dispatchEvent(new Event('change')); [].forEach.call(box.children, function (x) { x.classList.remove('on'); }); d.classList.add('on'); if (H.click) H.click(); };
+      if (own) d.onclick = function () { $(key).value = c.id; $(key).dispatchEvent(new Event('change')); [].forEach.call(box.children, function (x) { x.classList.remove('on'); }); d.classList.add('on'); $('btnSetupGo').onclick(); };   // tapping a character starts right away
       box.appendChild(d);
     });
     var seg = $('setupDiff'); seg.innerHTML = ''; seg.classList.toggle('hidden', mode !== 'cpu');

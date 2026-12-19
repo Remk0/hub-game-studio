@@ -305,3 +305,6 @@ html.touch.playing #rotate { }
 html.touch #tView { right: auto; left: calc(74px + env(safe-area-inset-left)); }
 html.touch #hints { bottom: auto; top: calc(64px + env(safe-area-inset-top)); }
 @media (max-height: 520px), (max-width: 760px) { .tile { height: min(280px, 54vh); } .cdots { margin-top: 4px; } }
+#setupDiff { margin-top: 4px; }
+#setup .ptile b::after { content: " ▸"; color: #ffd75e; }
+#setup .ptile.locked b::after { content: ""; }
