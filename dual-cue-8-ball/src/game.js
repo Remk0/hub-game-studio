@@ -18,7 +18,7 @@
   var CHARS = [
     { id: 'bitterbal', name: 'Bitterbal Bob' }, { id: 'geese', name: 'Meneer G. Ans' }, { id: 'shark', name: 'The Pool Shark' },
     { id: 'automaton', name: 'Dubbeltje' }, { id: 'sloth', name: 'Slome Sjaak' }
-  ].filter(function (c) { return DC.Models && DC.Models[c.id]; });
+  ];   // models load on demand from models/<id>.js (only the opponent you face is downloaded)
   CHARS.push({ id: 'mannequin', name: 'Mannequin' });
   function charName(id) { for (var i = 0; i < CHARS.length; i++) if (CHARS[i].id === id) return CHARS[i].name; return 'Mannequin'; }
   function ownChar(id) {   // one of the player's own (bought) characters
@@ -36,14 +36,30 @@
     if (!FUR[id] || !DC.Fur) return;
     DC.Fur.apply(model, { select: function () { return FUR[id]; }, layers: settings.quality === 'low' ? 8 : settings.quality === 'high' ? 20 : 14 });
   }
+  var BUILD = (function () { var t = document.querySelector('script[src*="src/game.js"]'); var m = t && /[?&]v=([^&]+)/.exec(t.src); return m ? m[1] : ''; })();
+  var modelWait = {};
+  /* fetch models/<id>.js only when that character is needed (a script tag also works from file://) */
+  function fetchModel(id, cb) {
+    DC.Models = DC.Models || {};
+    if (DC.Models[id]) return cb(true);
+    if (modelWait[id]) { modelWait[id].push(cb); return; }
+    modelWait[id] = [cb];
+    var sc = document.createElement('script'); sc.src = 'models/' + id + '.js' + (BUILD ? '?v=' + BUILD : '');
+    function fin(ok) { var l = modelWait[id]; modelWait[id] = null; l.forEach(function (f) { f(ok); }); }
+    sc.onload = function () { fin(!!DC.Models[id]); }; sc.onerror = function () { console.error('model ' + id + ' failed to download'); fin(false); };
+    document.head.appendChild(sc);
+  }
   function loadModel(id, cb) {
-    if (id === 'mannequin' || !DC.Models || !DC.Models[id] || !THREE.GLTFLoader) return cb(null);
+    if (id === 'mannequin' || !THREE.GLTFLoader) return cb(null);
     var done = cb; cb = function (m) { if (m) addFur(id, m); done(m); };
     if (modelCache[id]) return cb(modelCache[id].clone(true));
+    if (!DC.Models || !DC.Models[id]) return fetchModel(id, function (ok) { if (!ok) return done(null); loadModel(id, done); });
     try {
       var bin = atob(DC.Models[id]), buf = new Uint8Array(bin.length);
       for (var i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
-      new THREE.GLTFLoader().parse(buf.buffer, '', function (g) {
+      DC.Models[id] = 'parsed';   // free the text copy
+      var ld = new THREE.GLTFLoader(); if (window.MeshoptDecoder) ld.setMeshoptDecoder(window.MeshoptDecoder);
+      ld.parse(buf.buffer, '', function (g) {
         g.scene.traverse(function (o) {
           if (!o.isMesh) return;
           var cards = o.material && /haircards/.test(o.material.name || '');      // hair cards (alpha-tested strips): no shadow casting
