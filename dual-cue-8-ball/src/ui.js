@@ -3,7 +3,7 @@
   'use strict';
   var DC = (window.DC = window.DC || {});
   function $(id) { return document.getElementById(id); }
-  function show(id, on) { $(id).classList.toggle('hidden', on === false); }
+  function show(id, on) { $(id).classList.toggle('hidden', on === false); if (id === 'menu' && on !== false && UI.refreshMenu) UI.refreshMenu(); }
   function hide(id) { $(id).classList.add('hidden'); }
 
   var settings = { name: '', difficulty: 'normal', quality: 'medium', volume: 0.8, opponent: 'bitterbal', character: 'bitterbal' };
@@ -12,7 +12,9 @@
 
   var UI = { $: $, show: show, hide: hide, settings: settings };
 
+  var H = {};
   UI.init = function (h) {
+    H = h;
     $('nameInput').value = settings.name; $('difficulty').value = settings.difficulty;
     $('quality').value = settings.quality; $('volume').value = settings.volume;
     function sync() {
@@ -127,16 +129,23 @@
 
   // ---- points, shop and leaderboard
   function hex(n) { return '#' + ('00000' + n.toString(16)).slice(-6); }
-  UI.refreshPoints = function () { var p = DC.Meta ? DC.Meta.points : 0; $('ptsOut').textContent = p; $('ptsShop').textContent = p; };
+  UI.refreshPoints = function () { var p = DC.Meta ? DC.Meta.points : 0; $('ptsOut').textContent = p; $('ptsShop').textContent = p; if (UI.refreshMenu) UI.refreshMenu(); };
   var shopCat = 'cue';
   UI.renderShop = function (onEquip) {
     var M = DC.Meta; UI.refreshPoints();
-    [].forEach.call($('shopTabs').children, function (b) { b.classList.toggle('on', b.dataset.cat === shopCat); });
+    var fresh = M.newItems(shopCat);
+    M.markSeen(shopCat);
+    [].forEach.call($('shopTabs').children, function (b) {
+      b.classList.toggle('on', b.dataset.cat === shopCat);
+      var n = b.dataset.cat === shopCat ? 0 : M.newItems(b.dataset.cat).length, bd = b.querySelector('.bdg');
+      if (n && !bd) { bd = document.createElement('span'); bd.className = 'bdg'; b.appendChild(bd); }
+      if (bd) { if (n) bd.textContent = n; else bd.remove(); }
+    });
     var box = $('shopItems'); box.innerHTML = '';
     var stats = null;
     M.SHOP[shopCat].forEach(function (it) {
       var d = document.createElement('div'), own = M.owns(shopCat, it.id), eq = shopCat === 'opp' ? settings.opponent === it.id : M.equipped(shopCat) === it.id;
-      d.className = 'item' + (eq ? ' eq' : '');
+      d.className = 'item' + (eq ? ' eq' : '') + (fresh.indexOf(it.id) >= 0 ? ' new' : '');
       var sw = document.createElement('div'); sw.className = 'sw';
       if (shopCat === 'cloth') {
         var cv = document.createElement('canvas'); cv.width = 240; cv.height = 92; var cx = cv.getContext('2d');
@@ -195,7 +204,8 @@
   };
   UI.initMeta = function (h) {
     [].forEach.call($('shopTabs').children, function (b) { b.onclick = function () { shopCat = b.dataset.cat; UI.renderShop(h.equip); }; });
-    $('btnShop').onclick = function () { if (h.click) h.click(); UI.hide('menu'); UI.show('shop'); UI.renderShop(h.equip); };
+    $('btnShop').onclick = function () { if (h.click) h.click(); for (var c in DC.Meta.SHOP) if (DC.Meta.newItems(c).length) { shopCat = c; break; } UI.hide('menu'); UI.show('shop'); UI.renderShop(h.equip); };
+    buildMenu(h);
     $('btnBoard').onclick = function () { if (h.click) h.click(); UI.hide('menu'); UI.show('board'); UI.renderBoard(); };
     $('btnShopBack').onclick = function () { UI.hide('shop'); UI.show('menu'); UI.refreshPoints(); };
     $('btnBoardBack').onclick = function () { UI.hide('board'); UI.show('menu'); };
@@ -203,4 +213,100 @@
   };
 
   DC.UI = UI;
+
+  // ---------------------------------------------------------------- main menu: tile carousel
+  var ICONS = {
+    ta: '<svg viewBox="0 0 64 64"><circle cx="32" cy="36" r="20" fill="none" stroke="currentColor" stroke-width="4"/><path d="M32 36V24M26 8h12M32 8v8M48 18l4-4" stroke="currentColor" stroke-width="4" stroke-linecap="round" fill="none"/></svg>',
+    tour: '<svg viewBox="0 0 64 64"><path d="M20 10h24v12a12 12 0 0 1-24 0zM20 14H10v4a10 10 0 0 0 10 10M44 14h10v4a10 10 0 0 1-10 10M32 34v10M22 54h20M26 44h12v10H26z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/></svg>',
+    online: '<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="22" fill="none" stroke="currentColor" stroke-width="4"/><path d="M10 32h44M32 10c-8 8-8 36 0 44M32 10c8 8 8 36 0 44" fill="none" stroke="currentColor" stroke-width="3.5"/></svg>',
+    shop: '<svg viewBox="0 0 64 64"><path d="M12 22h40l-4 32H16zM24 22v-6a8 8 0 0 1 16 0v6" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/></svg>',
+    board: '<svg viewBox="0 0 64 64"><path d="M8 54h48M14 54V34h12v20M26 54V22h12v32M38 54V40h12v14" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/></svg>'
+  };
+  var tiles = [], cur = 0;
+  function fmt(t) { t = Math.round(t); return ((t / 60) | 0) + ':' + ('0' + (t % 60)).slice(-2); }
+  function charName(id) { for (var i = 0; i < charList.length; i++) if (charList[i].id === id) return charList[i].name; return id; }
+  function tileDefs() {
+    var M = DC.Meta, tr = M && M.tour(), best = M && M.taBest();
+    return [
+      { id: 'cpu', title: '1v1 vs bot', sub: 'vs ' + charName(settings.opponent) + ' · ' + (M ? M.level(settings.difficulty).name : ''), img: 'img/opp_' + settings.opponent + '.jpg', hue: '#c0392b', go: function () { openSetup('cpu'); } },
+      { id: 'ta', title: 'Time attack', sub: best != null ? 'Best ' + fmt(best) : 'Solo · beat the clock', icon: ICONS.ta, hue: '#1f8a70', go: function () { H.timeAttack && H.timeAttack(); } },
+      { id: 'tour', title: 'Tournament', sub: tr ? 'Continue · round ' + (tr.round + 1) + ' of ' + tr.total : (M && M.trophies ? M.trophies + ' trophies won' : '5 rounds · best of 3'), icon: ICONS.tour, hue: '#c9971c', go: function () { if (tr && H.tourContinue) H.tourContinue(); else if (H.tournament) H.tournament(); } },
+      { id: 'online', title: 'Online', sub: 'Send a link to a friend', icon: ICONS.online, hue: '#2563eb', go: function () { openSetup('online'); } },
+      { id: 'shop', title: 'Shop', sub: (M ? M.points : 0) + ' points', icon: ICONS.shop, hue: '#8e44ad', badge: M ? M.newCount() : 0, go: function () { $('btnShop').click(); } },
+      { id: 'board', title: 'Leaderboard', sub: (M ? M.wins : 0) + ' wins', icon: ICONS.board, hue: '#d35400', go: function () { $('btnBoard').click(); } }
+    ];
+  }
+  function layout() {
+    var tr = $('carTrack'), els = tr.children, w = els[0] ? els[0].offsetWidth : 300, gap = 22, view = tr.parentNode.offsetWidth;
+    tr.style.transform = 'translateX(' + (view / 2 - w / 2 - cur * (w + gap)) + 'px)';
+    [].forEach.call(els, function (e, i) { e.classList.toggle('on', i === cur); e.style.setProperty('--d', Math.abs(i - cur)); });
+    [].forEach.call($('carDots').children, function (e, i) { e.classList.toggle('on', i === cur); });
+  }
+  function go(i) { cur = (i + tiles.length) % tiles.length; layout(); }
+  UI.refreshMenu = function () {
+    if (!$('carTrack')) return;
+    tiles = tileDefs(); var tr = $('carTrack'), dots = $('carDots');
+    if (tr.children.length !== tiles.length) {
+      tr.innerHTML = ''; dots.innerHTML = '';
+      tiles.forEach(function (t, i) {
+        var d = document.createElement('div'); d.className = 'tile t-' + t.id; d.tabIndex = -1;
+        d.onclick = function () { if (i === cur) { if (H.click) H.click(); tiles[i].go(); } else go(i); };
+        tr.appendChild(d);
+        var dot = document.createElement('button'); dot.onclick = function () { go(i); }; dots.appendChild(dot);
+      });
+    }
+    tiles.forEach(function (t, i) {
+      var d = tr.children[i];
+      d.style.setProperty('--hue', t.hue);
+      d.innerHTML = '<div class="art">' + (t.img ? '<img src="' + t.img + '" alt="">' : '<div class="ico">' + t.icon + '</div>') + '</div>' +
+        '<div class="tt"><b>' + t.title + '</b><i>' + t.sub + '</i></div>' + (t.badge ? '<span class="bang" title="New items unlocked">!</span>' : '');
+    });
+    var M = DC.Meta; if (M) { $('winsOut').textContent = M.wins; $('trophOut').textContent = M.trophies; }
+    requestAnimationFrame(layout);
+  };
+  function buildMenu() {
+    $('carPrev').onclick = function () { go(cur - 1); };
+    $('carNext').onclick = function () { go(cur + 1); };
+    document.addEventListener('keydown', function (e) {
+      if ($('menu').classList.contains('hidden') || document.activeElement === $('nameInput')) return;
+      if (e.key === 'ArrowLeft') { go(cur - 1); e.preventDefault(); }
+      else if (e.key === 'ArrowRight') { go(cur + 1); e.preventDefault(); }
+      else if (e.key === 'Enter') { if (H.click) H.click(); tiles[cur].go(); e.preventDefault(); }
+    });
+    var wheelT = 0;
+    $('carTrack').parentNode.addEventListener('wheel', function (e) {
+      var d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY; if (Math.abs(d) < 8 || Date.now() - wheelT < 260) return;
+      wheelT = Date.now(); go(cur + (d > 0 ? 1 : -1)); e.preventDefault();
+    }, { passive: false });
+    var sx = null;
+    $('carTrack').addEventListener('pointerdown', function (e) { sx = e.clientX; });
+    window.addEventListener('pointerup', function (e) { if (sx != null && Math.abs(e.clientX - sx) > 50) go(cur + (e.clientX < sx ? 1 : -1)); sx = null; });
+    window.addEventListener('resize', layout);
+    $('btnSetupBack').onclick = function () { if (H.click) H.click(); UI.hide('setup'); UI.show('menu'); };
+    UI.refreshMenu();
+  }
+  // opponent / online-character picker with picture tiles
+  var setupMode = 'cpu';
+  function openSetup(mode) {
+    setupMode = mode; var M = DC.Meta;
+    $('setupKicker').textContent = mode === 'cpu' ? '1v1 vs bot' : 'Online match';
+    $('setupTitle').textContent = mode === 'cpu' ? 'Choose your opponent' : 'How you appear to your friend';
+    $('btnSetupGo').textContent = mode === 'cpu' ? 'Play' : 'Continue to lobby';
+    var key = mode === 'cpu' ? 'opponentSel' : 'characterSel', box = $('setupTiles'); box.innerHTML = '';
+    charList.forEach(function (c) {
+      var own = !M || M.owns('opp', c.id), d = document.createElement('div');
+      d.className = 'ptile' + ($(key).value === c.id ? ' on' : '') + (own ? '' : ' locked');
+      d.innerHTML = (c.id === 'mannequin' ? '<div class="ph">?</div>' : '<img src="img/opp_' + c.id + '.jpg" alt="">') + '<b>' + c.name + '</b>' + (own ? '' : '<i>Locked · see shop</i>');
+      if (own) d.onclick = function () { $(key).value = c.id; $(key).dispatchEvent(new Event('change')); [].forEach.call(box.children, function (x) { x.classList.remove('on'); }); d.classList.add('on'); if (H.click) H.click(); };
+      box.appendChild(d);
+    });
+    var seg = $('setupDiff'); seg.innerHTML = ''; seg.classList.toggle('hidden', mode !== 'cpu');
+    if (mode === 'cpu' && M) M.LEVELS.forEach(function (L) {
+      var b = document.createElement('button'); b.textContent = L.name; b.className = $('difficulty').value === L.id ? 'on' : '';
+      b.onclick = function () { $('difficulty').value = L.id; $('difficulty').dispatchEvent(new Event('change')); [].forEach.call(seg.children, function (x) { x.classList.remove('on'); }); b.classList.add('on'); if (H.click) H.click(); };
+      seg.appendChild(b);
+    });
+    $('btnSetupGo').onclick = function () { if (H.click) H.click(); UI.hide('setup'); if (mode === 'cpu') H.playCpu && H.playCpu(); else H.online && H.online(); };
+    UI.hide('menu'); UI.show('setup');
+  }
 })();

@@ -243,6 +243,17 @@
       rows.sort(by === 'shots' ? function (a, b) { return a.shots - b.shots || a.time - b.time; } : function (a, b) { return a.time - b.time || a.shots - b.shots; });
       return rows.slice(0, 10);
     },
+    /* "new" = can be bought right now (wins/level met and enough points) and not yet seen in the shop */
+    available: function (cat, it) { return !this.owns(cat, it.id) && !this.lockReason(cat, it) && st.points >= it.price; },
+    newItems: function (cat) {
+      var seen = (st.seen && st.seen[cat]) || [], self = this;
+      return SHOP[cat].filter(function (it) { return self.available(cat, it) && seen.indexOf(it.id) < 0; }).map(function (it) { return it.id; });
+    },
+    newCount: function () { var n = 0; for (var c in SHOP) n += this.newItems(c).length; return n; },
+    markSeen: function (cat) {
+      st.seen = st.seen || {}; var l = st.seen[cat] = st.seen[cat] || [], self = this;
+      SHOP[cat].forEach(function (it) { if (self.available(cat, it) && l.indexOf(it.id) < 0) l.push(it.id); }); save();
+    },
     owns: function (cat, id) { return DEV || (cat === 'opp' && id === 'mannequin') || (st.owned[cat] || []).indexOf(id) >= 0; },
     /* '' when the item can be bought, else what is still needed */
     lockReason: function (cat, it) {

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dual Cue 8 Ball</title>
-<link rel="stylesheet" href="styles.css?v=1797644033">
+<link rel="stylesheet" href="styles.css?v=1797644401">
 </head>
 <body>
 <canvas id="view"></canvas>
@@ -36,39 +36,41 @@
 </div>
 
 <section id="menu" class="overlay">
-  <div class="card">
-    <p class="kicker">Two cue balls · one table · no turns</p>
-    <h1>Dual Cue <em>8 Ball</em></h1>
-    <label class="row">Your name <input id="nameInput" maxlength="14" autocomplete="off" spellcheck="false"></label>
-    <div class="metarow"><span class="pts"><b id="ptsOut">0</b> points</span><button id="btnShop" class="ghost">Shop</button><button id="btnBoard" class="ghost">Leaderboard</button></div>
-    <div class="buttons">
-      <button id="btnCpu" class="primary">Play the computer</button>
-      <button id="btnOnline">Play a friend online</button>
+  <div class="mwrap">
+    <header class="mhead">
+      <div class="brand"><p class="kicker">Two cue balls · one table · no turns</p><h1>Dual Cue <em>8 Ball</em></h1></div>
+      <div class="mstats">
+        <label class="mname">Name <input id="nameInput" maxlength="14" autocomplete="off" spellcheck="false"></label>
+        <div class="chips"><span class="chip"><b id="ptsOut">0</b> points</span><span class="chip"><b id="winsOut">0</b> wins</span><span class="chip"><b id="trophOut">0</b> trophies</span></div>
+      </div>
+    </header>
+    <div class="carousel">
+      <button class="cnav" id="carPrev" aria-label="Previous">&#8249;</button>
+      <div class="cview"><div class="track" id="carTrack"></div></div>
+      <button class="cnav" id="carNext" aria-label="Next">&#8250;</button>
     </div>
-    <div class="buttons modes">
-      <button id="btnTA">Time attack</button>
-      <button id="btnTour">Tournament</button>
-    </div>
-    <div class="grid chars">
-      <label>Opponent (vs computer)<select id="opponentSel"></select></label>
-      <label>You appear online as<select id="characterSel"></select></label>
-    </div>
-    <div class="grid">
-      <label>Difficulty
-        <select id="difficulty"><option value="beginner">Beginner</option><option value="easy">Easy</option><option value="normal" selected>Normal</option><option value="hard">Hard</option><option value="expert">Expert</option><option value="master">Master</option><option value="legend">Legend</option></select>
-      </label>
-      <label>Graphics
-        <select id="quality"><option value="low">Low</option><option value="medium" selected>Medium</option><option value="high">High</option></select>
-      </label>
+    <div class="cdots" id="carDots"></div>
+    <p class="chelp">&larr; &rarr; to browse · Enter to choose</p>
+    <div class="msettings">
+      <label>Graphics <select id="quality"><option value="low">Low</option><option value="medium" selected>Medium</option><option value="high">High</option></select></label>
       <label>Volume <input id="volume" type="range" min="0" max="1" step="0.05" value="0.8"></label>
     </div>
-    <ul class="help">
-      <li><b>Mouse</b> aim (click to lock) · <b>Shift</b> fine aim · <b>wheel</b> zoom</li>
-      <li>Hold <b>Space</b> or the mouse button to charge, release to shoot</li>
-      <li><b>W A S D</b> spin · <b>R</b> centre · <b>F</b> or right click: whack your opponent (10 s cooldown)</li>
-      <li><b>V</b> overhead view · <b>M</b> mute · <b>Esc</b> pause</li>
-    </ul>
-    <p class="rules">Pot your seven balls. The pocket your last one drops into becomes your marked pocket: sink the 8 ball there to win. Pot the 8 early or in the wrong pocket and you lose.</p>
+    <p class="credits">Music: "Rock_Theme" by Alexandr Zhelanov (CC BY 4.0, opengameart.org)</p>
+    <div class="hidden">
+      <button id="btnCpu"></button><button id="btnOnline"></button><button id="btnTA"></button><button id="btnTour"></button><button id="btnShop"></button><button id="btnBoard"></button>
+      <select id="opponentSel"></select><select id="characterSel"></select>
+      <select id="difficulty"><option value="beginner">Beginner</option><option value="easy">Easy</option><option value="normal" selected>Normal</option><option value="hard">Hard</option><option value="expert">Expert</option><option value="master">Master</option><option value="legend">Legend</option></select>
+    </div>
+  </div>
+</section>
+
+<section id="setup" class="overlay hidden">
+  <div class="card wide">
+    <p class="kicker" id="setupKicker">1v1 vs bot</p>
+    <h2 id="setupTitle">Choose your opponent</h2>
+    <div class="ptiles" id="setupTiles"></div>
+    <div id="setupDiff" class="seg"></div>
+    <div class="buttons"><button id="btnSetupGo" class="primary">Play</button><button id="btnSetupBack" class="ghost">Back</button></div>
   </div>
 </section>
 
@@ -150,29 +152,29 @@
 <script src="lib/UnrealBloomPass.js"></script>
 <script src="lib/peerjs.min.js"></script>
 <script src="lib/GLTFLoader.js"></script>
-<script src="models/bitterbal.js?v=1797644033"></script>
-<script src="models/geese.js?v=1797644033"></script>
-<script src="models/shark.js?v=1797644033"></script>
-<script src="models/automaton.js?v=1797644033"></script>
-<script src="models/sloth.js?v=1797644033"></script>
-<script src="src/config.js?v=1797644033"></script>
-<script src="src/render.js?v=1797644033"></script>
-<script src="src/meta.js?v=1797644033"></script>
-<script src="src/physics.js?v=1797644033"></script>
-<script src="src/audio.js?v=1797644033"></script>
-<script src="src/patterns.js?v=1797644033"></script>
-<script src="src/table.js?v=1797644033"></script>
-<script src="src/bar.js?v=1797644033"></script>
-<script src="src/wear.js?v=1797644033"></script>
-<script src="src/wear_hats.js?v=1797644033"></script>
-<script src="src/wear_eyes.js?v=1797644033"></script>
-<script src="src/wear_smoke.js?v=1797644033"></script>
-<script src="src/characters.js?v=1797644033"></script>
-<script src="src/ai.js?v=1797644033"></script>
-<script src="src/net.js?v=1797644033"></script>
-<script src="src/ui.js?v=1797644033"></script>
-<script src="src/fx.js?v=1797644033"></script>
-<script src="src/fur.js?v=1797644033"></script>
-<script src="src/game.js?v=1797644033"></script>
+<script src="models/bitterbal.js?v=1797644401"></script>
+<script src="models/geese.js?v=1797644401"></script>
+<script src="models/shark.js?v=1797644401"></script>
+<script src="models/automaton.js?v=1797644401"></script>
+<script src="models/sloth.js?v=1797644401"></script>
+<script src="src/config.js?v=1797644401"></script>
+<script src="src/render.js?v=1797644401"></script>
+<script src="src/meta.js?v=1797644401"></script>
+<script src="src/physics.js?v=1797644401"></script>
+<script src="src/audio.js?v=1797644401"></script>
+<script src="src/patterns.js?v=1797644401"></script>
+<script src="src/table.js?v=1797644401"></script>
+<script src="src/bar.js?v=1797644401"></script>
+<script src="src/wear.js?v=1797644401"></script>
+<script src="src/wear_hats.js?v=1797644401"></script>
+<script src="src/wear_eyes.js?v=1797644401"></script>
+<script src="src/wear_smoke.js?v=1797644401"></script>
+<script src="src/characters.js?v=1797644401"></script>
+<script src="src/ai.js?v=1797644401"></script>
+<script src="src/net.js?v=1797644401"></script>
+<script src="src/ui.js?v=1797644401"></script>
+<script src="src/fx.js?v=1797644401"></script>
+<script src="src/fur.js?v=1797644401"></script>
+<script src="src/game.js?v=1797644401"></script>
 </body>
 </html>

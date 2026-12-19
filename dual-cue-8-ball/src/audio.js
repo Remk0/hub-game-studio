@@ -965,6 +965,41 @@
     try { return eng[name].apply(eng, args); }
     catch (e) { if (!warned) { warned = true; if (window.console && console.warn) console.warn('DC.Audio.' + name + ' failed: ' + (e && e.message)); } }
   }
+  /* ---- music: one looping track per venue, lazily loaded from music/<id>.js (base64 OGG, so it works from file:// too),
+   * decoded with WebAudio for a gapless loop, routed through the daze filter like everything else. */
+  var MUSIC_GAIN = 0.34;
+  var mus = { want: null, level: 1, id: null, src: null, g: null, buf: {}, loading: {} };
+  function loadTrack(id, cb) {
+    if (mus.buf[id]) return cb(mus.buf[id]);
+    if (mus.loading[id]) { mus.loading[id].push(cb); return; }
+    mus.loading[id] = [cb];
+    function done(b) { var l = mus.loading[id]; mus.loading[id] = null; if (b) mus.buf[id] = b; if (b) l.forEach(function (f) { f(b); }); }
+    function dec() {
+      var b64 = DC.MusicData && DC.MusicData[id]; if (!b64 || !eng) return done(null);
+      var bin = atob(b64), u = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+      DC.MusicData[id] = null;
+      try { eng.ctx.decodeAudioData(u.buffer, function (b) { done(b); }, function () { done(null); }); } catch (e) { done(null); }
+    }
+    if (DC.MusicData && DC.MusicData[id]) return dec();
+    var sc = document.createElement('script'); sc.src = 'music/' + id + '.js'; sc.onload = dec; sc.onerror = function () { done(null); };
+    document.head.appendChild(sc);
+  }
+  function musicApply() {
+    if (!eng) return;
+    var ctx = eng.ctx, t = ctx.currentTime;
+    if (mus.id === mus.want) { if (mus.g) mus.g.gain.setTargetAtTime(mus.level * MUSIC_GAIN, t, 0.4); return; }
+    if (mus.src) { var old = mus.src, og = mus.g; og.gain.setTargetAtTime(0, t, 0.35); setTimeout(function () { try { old.stop(); og.disconnect(); } catch (e) {} }, 1800); }
+    mus.src = mus.g = null; mus.id = mus.want;
+    if (!mus.want) return;
+    var id = mus.want;
+    loadTrack(id, function (buf) {
+      if (mus.want !== id || mus.src || !eng) return;
+      var c = eng.ctx, src = c.createBufferSource(), g = c.createGain();
+      src.buffer = buf; src.loop = true; g.gain.value = 0; src.connect(g); g.connect(eng.pre);
+      src.start(); g.gain.setTargetAtTime(mus.level * MUSIC_GAIN, c.currentTime, 0.6);
+      mus.src = src; mus.g = g;
+    });
+  }
   var Audio = {
     ready: false,
     init: function () {
@@ -987,6 +1022,7 @@
       document.addEventListener('visibilitychange', function () { if (!document.hidden) unlock(); });
       unlock();
       if (pend.amb) eng.startAmbience();
+      musicApply();
       return true;
     },
     setVolume: function (v) {
@@ -996,6 +1032,9 @@
     setMuted: function (m) { pend.muted = !!m; call('setMuted', arguments); },
     startAmbience: function () { pend.amb = true; call('startAmbience', arguments); },
     stopAmbience: function () { pend.amb = false; call('stopAmbience', arguments); },
+    /* music(id, level): play track id (null = silence) at level 0..1; same id only changes the level */
+    music: function (id, level) { mus.want = id || null; if (level != null) mus.level = level; musicApply(); },
+    musicLevel: function (level) { mus.level = level; musicApply(); },
     _create: create,
     _engine: function () { return eng; }
   };

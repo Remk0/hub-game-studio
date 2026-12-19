@@ -6,6 +6,8 @@
   'use strict';
   var DC = window.DC, CFG = DC.CFG, UI = DC.UI, Net = DC.Net, FX = DC.FX;
   var AU = DC.Audio || {};
+  var VENUE_MUSIC = { bar: 'corner_pocket' };   // venue -> track in music/ (other rooms: tracks still to come)
+  function track() { return VENUE_MUSIC[(DC.SKIN && DC.SKIN.venue) || 'bar'] || null; }
   function au(name) { var f = AU[name]; if (f) { try { return f.apply(AU, Array.prototype.slice.call(arguments, 1)); } catch (e) {} } }
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
   function lerp(a, b, t) { return a + (b - a) * t; }
@@ -75,7 +77,7 @@
   // ================================================================== boot
   function boot() {
     UI.init(handlers);
-    UI.initMeta({ click: function () { au('init'); au('ui', 'click'); }, equip: function () { UI.loading('Setting up your table…'); setTimeout(function () { location.reload(); }, 60); } });
+    UI.initMeta({ click: function () { au('init'); au('ui', 'click'); if (!G) au('music', track(), 0.6); }, equip: function () { UI.loading('Setting up your table…'); setTimeout(function () { location.reload(); }, 60); } });
     settings.opponent = ownChar(settings.opponent); settings.character = ownChar(settings.character);
     UI.setCharacters(CHARS, settings.opponent, settings.character);
     R = DC.Render.create(canvas, { quality: settings.quality });
@@ -213,12 +215,12 @@
     UI.setRack(0, 0, false); UI.setRack(1, 0, false); UI.setStatus(0, '7 to go'); UI.setStatus(1, '7 to go');
     if (G.mode === 'ta') { var best = DC.Meta && DC.Meta.taBest(); UI.setStatus(1, best != null ? 'Best ' + fmtT(best) : 'No best time yet'); }
     UI.setDaze(false); UI.setDazedPanel(0, false); UI.setDazedPanel(1, false); UI.setNet('');
-    ['menu', 'lobby', 'win', 'pause'].forEach(UI.hide); UI.show('hud');
+    ['menu', 'lobby', 'win', 'pause', 'setup'].forEach(UI.hide); UI.show('hud');
     UI.hint(G.mode === 'ta' ? 'Solo: clear your 7 reds, then the 8 in your marked pocket. <b>Scratch +10 s</b>'
       : '<b>Mouse</b> aim · hold <b>Space</b> to charge · <b>WASD</b> spin · <b>F</b> whack · <b>V</b> view', 9000);
     if (G.mode === 'tour' && DC.Meta && DC.Meta.tour()) { var tr = DC.Meta.tour(); setTimeout(function () { if (G && G.time < 0) UI.popup('Round ' + (tr.round + 1) + ' of ' + tr.total + ' · game ' + (tr.w + tr.l + 1), { color: '#ffc928' }); }, 400); }
     if (bar) bar.setDim(1);
-    au('init'); au('startAmbience'); au('setDazed', false); au('setSlowmo', false);
+    au('init'); au('startAmbience'); au('setDazed', false); au('setSlowmo', false); au('music', track(), 1);
     if (!QS && canvas.requestPointerLock && document.pointerLockElement !== canvas) { try { canvas.requestPointerLock(); } catch (e) {} }
   }
   function startTourGame() {
@@ -232,7 +234,7 @@
     stopCosmetics();
     ['hud', 'lobby', 'win', 'pause'].forEach(UI.hide); UI.show('menu');
     if (document.exitPointerLock) document.exitPointerLock();
-    au('setDazed', false); au('setSlowmo', false); au('setCharge', null);
+    au('setDazed', false); au('setSlowmo', false); au('setCharge', null); au('music', track(), 0.6);
     if (bar) bar.setDim(1);
   }
 
@@ -832,12 +834,13 @@
 
   // ================================================================== UI handlers
   var handlers = {
-    click: function () { au('init'); au('ui', 'click'); },
+    click: function () { au('init'); au('ui', 'click'); if (!G) au('music', track(), 0.6); },
     settingsChanged: function (s) {
       au('setVolume', { master: s.volume });
       if (R && s.quality !== R.quality) { UI.loading('Changing graphics…'); setTimeout(function () { location.reload(); }, 60); }
     },
     timeAttack: function () { au('startAmbience'); beginMatch('cpu', [myName('You'), 'The clock'], { mode: 'ta' }); },
+    tourContinue: function () { startTourGame(); },
     tournament: function () { if (DC.Meta) DC.Meta.tourStart(); startTourGame(); },
     playCpu: function () { au('startAmbience'); beginMatch('cpu', [myName('You'), charName(ownChar(settings.opponent))]); },
     online: function () { au('startAmbience'); openLobby(); },
