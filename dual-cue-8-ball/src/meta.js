@@ -18,18 +18,18 @@
   function W(type, dark, light) { return { type: type, dark: dark, light: light }; }
   var SHOP = {
     cue: [   // stats 1-10: power (max shot speed), accuracy (steadier aim, longer guide), handling (faster charge, shoot sooner while your ball still rolls), spin (more english)
-      { id: 'classic', name: 'House maple', price: 0, wins: 0, power: 3, acc: 3, handling: 3, spin: 3, skin: {} },
-      { id: 'ash', name: 'Pub ash', price: 400, wins: 1, power: 4, acc: 3, handling: 4, spin: 3, skin: { butt: '#c9a874', wrap: '#2b2118', acc: '#3a6b35', wood: W('straight', 'rgba(90,60,25,.6)', 'rgba(255,240,200,.25)') } },
-      { id: 'oak', name: 'Dutch oak', price: 750, wins: 2, power: 4, acc: 4, handling: 3, spin: 3, skin: { butt: '#a7814f', wrap: '#1e2a44', acc: '#ff7a00', ring: '#d9dadc', wood: W('ray', 'rgba(70,45,20,.55)', 'rgba(255,235,190,.45)') } },
-      { id: 'walnut', name: 'Black walnut', price: 1200, wins: 4, power: 4, acc: 4, handling: 4, spin: 4, skin: { butt: '#4a2f1d', wrap: '#14110e', acc: '#d8b26a', wood: W('wavy', 'rgba(20,10,4,.6)', 'rgba(160,110,60,.3)') } },
-      { id: 'ebony', name: 'Ebony & silver', price: 1800, wins: 6, power: 5, acc: 4, handling: 5, spin: 4, skin: { butt: '#0a0a0c', wrap: '#2a2a2e', shaft: '#e3cfa6', acc: '#cfd3da', ring: '#e8e8ee', wood: W('straight', 'rgba(0,0,0,.7)', 'rgba(90,80,70,.25)') } },
-      { id: 'cherry', name: 'Cherry burst', price: 2500, wins: 8, power: 4, acc: 5, handling: 5, spin: 5, skin: { butt: '#6a1a12', wrap: '#120708', shaft: '#e6c38c', acc: '#ff3b47', wood: W('curly', 'rgba(40,5,5,.5)', 'rgba(255,140,110,.25)') } },
-      { id: 'birdseye', name: 'Birdseye maple', price: 3500, wins: 10, power: 5, acc: 6, handling: 5, spin: 4, skin: { butt: '#e0bf86', wrap: '#3a1e12', acc: '#7a2a14', wood: W('birdseye', 'rgba(110,70,30,.75)', 'rgba(255,245,215,.4)') } },
-      { id: 'zebra', name: 'Zebrawood', price: 5000, wins: 13, power: 6, acc: 4, handling: 6, spin: 5, skin: { butt: '#d8bf8c', wrap: '#101010', acc: '#f2f2f2', wood: W('zebra', 'rgba(45,28,12,.85)', 'rgba(255,240,200,.2)') } },
-      { id: 'padauk', name: 'Padauk', price: 6500, wins: 16, power: 6, acc: 5, handling: 5, spin: 6, skin: { butt: '#b4401a', wrap: '#1a0c06', acc: '#ffd27a', wood: W('straight', 'rgba(80,15,5,.6)', 'rgba(255,170,110,.3)') } },
-      { id: 'wenge', name: 'Wenge', price: 8500, wins: 20, beat: 'hard', power: 7, acc: 5, handling: 6, spin: 6, skin: { butt: '#3b2a20', wrap: '#0b0908', acc: '#c9a25b', ring: '#c9a25b', wood: W('straight', 'rgba(5,3,2,.8)', 'rgba(190,160,120,.4)') } },
-      { id: 'bocote', name: 'Bocote', price: 11000, wins: 25, power: 6, acc: 6, handling: 7, spin: 6, skin: { butt: '#b98a4a', wrap: '#1c140c', acc: '#2fb5a0', wood: W('wavy', 'rgba(30,18,8,.85)', 'rgba(255,220,160,.25)') } },
-      { id: 'ocean', name: 'Deep ocean flame', price: 14000, wins: 30, power: 6, acc: 7, handling: 7, spin: 6, skin: { butt: '#0b3a6a', wrap: '#0c1622', shaft: '#d9c7a4', acc: '#2fa6ff', ring: '#9fd6ff', wood: W('curly', 'rgba(0,10,30,.55)', 'rgba(120,200,255,.35)') } },
+      { id: 'classic', name: 'House maple', price: 0, wins: 0, power: 1, acc: 1, handling: 1, spin: 1, skin: {} },
+      { id: 'ash', name: 'Pub ash', price: 400, wins: 1, power: 2, acc: 1, handling: 2, spin: 1, skin: { butt: '#c9a874', wrap: '#2b2118', acc: '#3a6b35', wood: W('straight', 'rgba(90,60,25,.6)', 'rgba(255,240,200,.25)') } },
+      { id: 'oak', name: 'Dutch oak', price: 750, wins: 2, power: 2, acc: 2, handling: 1, spin: 2, skin: { butt: '#a7814f', wrap: '#1e2a44', acc: '#ff7a00', ring: '#d9dadc', wood: W('ray', 'rgba(70,45,20,.55)', 'rgba(255,235,190,.45)') } },
+      { id: 'walnut', name: 'Black walnut', price: 1200, wins: 4, power: 3, acc: 2, handling: 2, spin: 3, skin: { butt: '#4a2f1d', wrap: '#14110e', acc: '#d8b26a', wood: W('wavy', 'rgba(20,10,4,.6)', 'rgba(160,110,60,.3)') } },
+      { id: 'ebony', name: 'Ebony & silver', price: 1800, wins: 6, power: 3, acc: 3, handling: 3, spin: 3, skin: { butt: '#0a0a0c', wrap: '#2a2a2e', shaft: '#e3cfa6', acc: '#cfd3da', ring: '#e8e8ee', wood: W('straight', 'rgba(0,0,0,.7)', 'rgba(90,80,70,.25)') } },
+      { id: 'cherry', name: 'Cherry burst', price: 2500, wins: 8, power: 3, acc: 4, handling: 4, spin: 4, skin: { butt: '#6a1a12', wrap: '#120708', shaft: '#e6c38c', acc: '#ff3b47', wood: W('curly', 'rgba(40,5,5,.5)', 'rgba(255,140,110,.25)') } },
+      { id: 'birdseye', name: 'Birdseye maple', price: 3500, wins: 10, power: 4, acc: 5, handling: 4, spin: 3, skin: { butt: '#e0bf86', wrap: '#3a1e12', acc: '#7a2a14', wood: W('birdseye', 'rgba(110,70,30,.75)', 'rgba(255,245,215,.4)') } },
+      { id: 'zebra', name: 'Zebrawood', price: 5000, wins: 13, power: 5, acc: 3, handling: 5, spin: 4, skin: { butt: '#d8bf8c', wrap: '#101010', acc: '#f2f2f2', wood: W('zebra', 'rgba(45,28,12,.85)', 'rgba(255,240,200,.2)') } },
+      { id: 'padauk', name: 'Padauk', price: 6500, wins: 16, power: 5, acc: 4, handling: 4, spin: 5, skin: { butt: '#b4401a', wrap: '#1a0c06', acc: '#ffd27a', wood: W('straight', 'rgba(80,15,5,.6)', 'rgba(255,170,110,.3)') } },
+      { id: 'wenge', name: 'Wenge', price: 8500, wins: 20, beat: 'hard', power: 6, acc: 4, handling: 5, spin: 5, skin: { butt: '#3b2a20', wrap: '#0b0908', acc: '#c9a25b', ring: '#c9a25b', wood: W('straight', 'rgba(5,3,2,.8)', 'rgba(190,160,120,.4)') } },
+      { id: 'bocote', name: 'Bocote', price: 11000, wins: 25, power: 5, acc: 6, handling: 6, spin: 5, skin: { butt: '#b98a4a', wrap: '#1c140c', acc: '#2fb5a0', wood: W('wavy', 'rgba(30,18,8,.85)', 'rgba(255,220,160,.25)') } },
+      { id: 'ocean', name: 'Deep ocean flame', price: 14000, wins: 30, power: 6, acc: 7, handling: 6, spin: 6, skin: { butt: '#0b3a6a', wrap: '#0c1622', shaft: '#d9c7a4', acc: '#2fa6ff', ring: '#9fd6ff', wood: W('curly', 'rgba(0,10,30,.55)', 'rgba(120,200,255,.35)') } },
       { id: 'cocobolo', name: 'Cocobolo', price: 18000, wins: 36, beat: 'expert', power: 7, acc: 6, handling: 7, spin: 8, skin: { butt: '#8a3a1c', wrap: '#140806', acc: '#ffb347', ring: '#e7c27a', wood: W('wavy', 'rgba(25,6,2,.8)', 'rgba(255,170,90,.3)') } },
       { id: 'carbon', name: 'Carbon pro', price: 23000, wins: 42, power: 8, acc: 6, handling: 8, spin: 7, skin: { butt: '#151618', wrap: '#2c2d30', shaft: '#1c1d20', acc: '#ff8a00', ring: '#ff8a00', grain: false } },
       { id: 'amboyna', name: 'Amboyna burl', price: 29000, wins: 50, power: 7, acc: 8, handling: 7, spin: 8, skin: { butt: '#a5552a', wrap: '#1a0a05', acc: '#ffd75e', ring: '#ffd75e', wood: W('burl', 'rgba(40,10,2,.75)', 'rgba(255,190,120,.35)') } },
@@ -276,9 +276,14 @@
     /* gameplay effect of the equipped cue */
     cueStats: function () {
       var c = find('cue', st.equip.cue);
-      var H = c.handling || 3;
-      return { name: c.name, power: 0.85 + 0.025 * c.power, spin: 0.75 + 0.05 * c.spin, jitter: (10 - c.acc) * 0.0012, guide: 0.5 + 0.1 * c.acc,
-        chargeMul: 1.3 - 0.06 * H, rollShoot: 0.025 * H, raw: c };
+      var H = c.handling || 1;
+      /* stat 1 = clearly bad, 10 = best:
+       *   power    max shot speed  64 % .. 105 % (a 1-power cue barely breaks the rack)
+       *   accuracy aim wobble ~±3.5° .. none, aim guide 1.7 m .. 3.1 m long
+       *   handling full charge in 2.3 s .. 1.05 s; shoot again while rolling (vs computer) only from handling 2 up
+       *   spin     english 38 % .. 110 % */
+      return { name: c.name, power: 0.6 + 0.045 * c.power, spin: 0.3 + 0.08 * c.spin, jitter: (10 - c.acc) * 0.0035, guide: 0.15 + 0.085 * c.acc,
+        chargeMul: 1.6 - 0.09 * H, rollShoot: H > 1 ? 0.025 * H : 0, raw: c };
     }
   };
 })();
