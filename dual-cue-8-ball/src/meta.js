@@ -279,10 +279,10 @@
       var H = c.handling || 1;
       /* stat 1 = clearly bad, 10 = best:
        *   power    max shot speed  64 % .. 105 % (a 1-power cue barely breaks the rack)
-       *   accuracy aim wobble ~±3.5° .. none, aim guide 1.7 m .. 3.1 m long
+       *   accuracy aim wobble ~±1.5° .. none, aim guide 1.7 m .. 3.1 m long
        *   handling full charge in 2.3 s .. 1.05 s; shoot again while rolling (vs computer) only from handling 2 up
        *   spin     english 38 % .. 110 % */
-      return { name: c.name, power: 0.6 + 0.045 * c.power, spin: 0.3 + 0.08 * c.spin, jitter: (10 - c.acc) * 0.0035, guide: 0.15 + 0.085 * c.acc,
+      return { name: c.name, power: 0.6 + 0.045 * c.power, spin: 0.3 + 0.08 * c.spin, jitter: (10 - c.acc) * 0.0014, guide: 0.15 + 0.085 * c.acc,
         chargeMul: 1.6 - 0.09 * H, rollShoot: H > 1 ? 0.025 * H : 0, raw: c };
     }
   };
