@@ -193,7 +193,8 @@
       kind: kind, auth: kind !== 'guest', local: kind === 'guest' ? 1 : 0, names: names,
       potted: [0, 0], finalPocket: [null, null], dazeFrom: [1e9, 1e9], dazedUntil: [0, 0],
       whackReadyAt: [CFG.WHACK_COOLDOWN, CFG.WHACK_COOLDOWN], winner: null, time: -3.2,
-      aim: [0, 0], charge: [0, 0], charging: false, chargeT: 0, tip: { x: 0, y: 0 }, stroke: null,
+      aim: [Math.atan2(-CFG.CUE1_SPAWN.z, CFG.RACK_APEX_X - CFG.CUE1_SPAWN.x), Math.atan2(-CFG.CUE2_SPAWN.z, CFG.RACK_APEX_X - CFG.CUE2_SPAWN.x)],   // start aimed at the front ball
+      charge: [0, 0], charging: false, chargeT: 0, tip: { x: 0, y: 0 }, stroke: null,
       respawns: [], lastPotAt: [-99, -99], combo: [0, 0], lastStriker: null,
       stats: { shots: [0, 0], pots: [0, 0], whacks: [0, 0] }, overAt: 0, shownWin: false,
       chars: kind === 'cpu' ? null : net.chars

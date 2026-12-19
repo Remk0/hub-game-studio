@@ -59,8 +59,8 @@
 
     // ---- layout ----
     RACK_APEX_X: L * 0.25,   // foot spot (apex ball)
-    CUE1_SPAWN: { x: -L * 0.30, z: -W * 0.14 },   // player 1 (human) cue ball
-    CUE2_SPAWN: { x: -L * 0.30, z: W * 0.14 },    // player 2 (computer) cue ball
+    CUE1_SPAWN: { x: -L * 0.30, z: -W * 0.36 },   // player 1 (human) cue ball: near the side cushion, so both can break without colliding
+    CUE2_SPAWN: { x: -L * 0.30, z: W * 0.36 },    // player 2 (computer) cue ball
 
     // ---- room envelope the bar must respect ----
     ROOM: { halfX: 5.0, halfZ: 3.8, height: 3.1, clearRadius: 1.75 },
