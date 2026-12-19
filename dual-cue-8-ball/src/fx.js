@@ -86,20 +86,22 @@
       group: group,
       /* s = null to hide, or { x, z (cue ball), hit: raycast result, color:[r,g,b] for the target line, power 0..1 } */
       set: function (s, time) {
-        if (!s || !s.hit) { main.visible = tgt.visible = defl.visible = ring.visible = false; return; }
-        var h = s.hit, R = CFG.R, dx = h.x - s.x, dz = h.z - s.z, d = Math.hypot(dx, dz) || 1, k = 1.1 + 0.9 * (s.power || 0);
-        place(main, s.x + dx / d * R, s.z + dz / d * R, h.x, h.z, 0.012, [1, 1, 1], k);
+        if (!s || (!s.hit && !s.stub)) { main.visible = tgt.visible = defl.visible = ring.visible = false; return; }
+        var R = CFG.R, k = 1.0 + 0.7 * (s.power || 0), h = s.hit || s.stub, dx = h.x - s.x, dz = h.z - s.z, d = Math.hypot(dx, dz) || 1;
+        place(main, s.x + dx / d * R, s.z + dz / d * R, h.x, h.z, 0.008, [1, 1, 1], s.stub ? k * 0.7 : k);
         main.material.map.offset.x = -time * 1.6;
-        ring.visible = true; ring.position.set(h.x, y, h.z); ring.material.color.setRGB(1.3, 1.3, 1.3);
+        if (s.stub) { tgt.visible = defl.visible = ring.visible = false; return; }   // nothing within reach: just a short stub
+        ring.visible = true; ring.position.set(h.x, y, h.z); ring.material.color.setRGB(1.1, 1.1, 1.1);
+        var acc = s.acc == null ? 5 : s.acc;
+        tgt.visible = defl.visible = false;
         if (h.kind === 'ball' && h.ball) {
-          var gl = s.len == null ? 1 : s.len;
-          place(tgt, h.ball.x, h.ball.z, h.ball.x + h.targetDirX * 0.5 * gl, h.ball.z + h.targetDirZ * 0.5 * gl, 0.014, s.color, 1.5);
-          tgt.material.map.offset.x = -time * 2.2;
-          place(defl, h.x, h.z, h.x + h.cueDirX * 0.24 * gl, h.z + h.cueDirZ * 0.24 * gl, 0.008, [1, 1, 1], 0.7);
-        } else if (h.kind === 'cushion') {
-          tgt.visible = false;
-          place(defl, h.x, h.z, h.x + h.cueDirX * 0.45, h.z + h.cueDirZ * 0.45, 0.009, [1, 1, 1], 0.8);
-        } else { tgt.visible = defl.visible = false; }
+          if (acc >= 4) {   // object-ball direction: only from accuracy 4, short (0.15 .. 0.30 m)
+            var tl = 0.05 + 0.025 * acc;
+            place(tgt, h.ball.x, h.ball.z, h.ball.x + h.targetDirX * tl, h.ball.z + h.targetDirZ * tl, 0.01, s.color, 1.3);
+            tgt.material.map.offset.x = -time * 2.2;
+          } else ring.material.color.setRGB(s.color[0] * 0.8, s.color[1] * 0.8, s.color[2] * 0.8);   // low accuracy: only the ring shows legal/illegal
+          if (acc >= 7) place(defl, h.x, h.z, h.x + h.cueDirX * 0.12, h.z + h.cueDirZ * 0.12, 0.006, [1, 1, 1], 0.6);   // cue-ball path after contact
+        } else if (h.kind === 'cushion' && acc >= 7) place(defl, h.x, h.z, h.x + h.cueDirX * 0.15, h.z + h.cueDirZ * 0.15, 0.006, [1, 1, 1], 0.6);
       }
     };
   }

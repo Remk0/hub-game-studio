@@ -524,15 +524,17 @@
     var p = G.local;
     if (!canShoot(p) || G.stroke || paused) { guide.set(null); return; }
     var cb = cueBallOf(p), a = G.aim[p];
-    var CS = cueStats(), hit = world.raycast(cb.x, cb.z, Math.cos(a), Math.sin(a), { ignore: cb, maxDist: 1.2 + 2.0 * CS.guide });
-    if (!hit || hit.kind === 'none') { guide.set(null); return; }
+    /* the guide only reaches a short way: 0.40 m with a 1-accuracy cue, 0.90 m with a 10 */
+    var CS = cueStats(), reach = 0.25 + 0.65 * CS.guide, acc = CS.raw ? CS.raw.acc : 5;
+    var hit = world.raycast(cb.x, cb.z, Math.cos(a), Math.sin(a), { ignore: cb, maxDist: reach });
+    if (!hit || hit.kind === 'none') { guide.set({ x: cb.x, z: cb.z, stub: { x: cb.x + Math.cos(a) * reach, z: cb.z + Math.sin(a) * reach }, power: G.charge[p] }, timeNow); return; }
     var col = [1, 1, 1];
     if (hit.kind === 'ball' && hit.ball) {
       var t = hit.ball.type, on8 = G.potted[p] >= 7;
       var legal = on8 ? t === 'eight' : t === TYPE_OF[p];
       col = legal ? [0.35, 1.5, 0.6] : (t === 'eight' || t === TYPE_OF[1 - p] ? [1.6, 0.3, 0.25] : [1, 1, 1]);
     }
-    guide.set({ x: cb.x, z: cb.z, hit: hit, color: col, power: G.charge[p], len: CS.guide }, timeNow);
+    guide.set({ x: cb.x, z: cb.z, hit: hit, color: col, power: G.charge[p], acc: acc }, timeNow);
   }
 
   // ================================================================== computer opponent glue
