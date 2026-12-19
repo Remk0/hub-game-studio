@@ -232,17 +232,28 @@
       { id: 'ta', title: 'Time attack', sub: best != null ? 'Best ' + fmt(best) : 'Solo · beat the clock', icon: ICONS.ta, hue: '#1f8a70', go: function () { H.timeAttack && H.timeAttack(); } },
       { id: 'tour', title: 'Tournament', sub: tr ? 'Continue · round ' + (tr.round + 1) + ' of ' + tr.total : (M && M.trophies ? M.trophies + ' trophies won' : '5 rounds · best of 3'), icon: ICONS.tour, hue: '#c9971c', go: function () { if (tr && H.tourContinue) H.tourContinue(); else if (H.tournament) H.tournament(); } },
       { id: 'online', title: 'Online', sub: 'Send a link to a friend', icon: ICONS.online, hue: '#2563eb', go: function () { openSetup('online'); } },
-      { id: 'shop', title: 'Shop', sub: (M ? M.points : 0) + ' points', icon: ICONS.shop, hue: '#8e44ad', badge: M ? M.newCount() : 0, go: function () { $('btnShop').click(); } },
-      { id: 'board', title: 'Leaderboard', sub: (M ? M.wins : 0) + ' wins', icon: ICONS.board, hue: '#d35400', go: function () { $('btnBoard').click(); } }
+      { id: 'board', title: 'Leaderboard', sub: (M ? M.wins : 0) + ' wins', icon: ICONS.board, hue: '#d35400', go: function () { $('btnBoard').click(); } },
+      { id: 'shop', title: 'Shop', sub: (M ? M.points : 0) + ' points', icon: ICONS.shop, hue: '#8e44ad', badge: M ? M.newCount() : 0, go: function () { $('btnShop').click(); } }
     ];
   }
+  /* looping carousel: every tile sits at its circular offset from the current one (-n/2 .. n/2) */
+  var lastOff = [];
+  function mod(a, n) { return ((a % n) + n) % n; }
   function layout() {
-    var tr = $('carTrack'), els = tr.children, w = els[0] ? els[0].offsetWidth : 300, gap = 22, view = tr.parentNode.offsetWidth;
-    tr.style.transform = 'translateX(' + (view / 2 - w / 2 - cur * (w + gap)) + 'px)';
-    [].forEach.call(els, function (e, i) { e.classList.toggle('on', i === cur); e.style.setProperty('--d', Math.abs(i - cur)); });
-    [].forEach.call($('carDots').children, function (e, i) { e.classList.toggle('on', i === cur); });
+    var tr = $('carTrack'), els = tr.children, n = els.length; if (!n) return;
+    var w = els[0].offsetWidth || 300, gap = 22, c = mod(cur, n);
+    [].forEach.call(els, function (e, i) {
+      var off = mod(i - c + Math.floor(n / 2), n) - Math.floor(n / 2), d = Math.abs(off);
+      var jump = lastOff[i] != null && Math.abs(off - lastOff[i]) > 1;   // wrapped round the back: no slide across the screen
+      e.style.transition = jump ? 'none' : '';
+      e.style.transform = 'translate(-50%, -50%) translateX(' + off * (w + gap) + 'px) scale(' + (1 - Math.min(d, 3) * 0.1) + ')';
+      e.style.zIndex = 10 - d;
+      e.classList.toggle('on', off === 0); e.style.setProperty('--d', d);
+      lastOff[i] = off;
+    });
+    [].forEach.call($('carDots').children, function (e, i) { e.classList.toggle('on', i === c); });
   }
-  function go(i) { cur = (i + tiles.length) % tiles.length; layout(); }
+  function go(i) { cur = i; layout(); }
   UI.refreshMenu = function () {
     if (!$('carTrack')) return;
     tiles = tileDefs(); var tr = $('carTrack'), dots = $('carDots');
@@ -250,9 +261,9 @@
       tr.innerHTML = ''; dots.innerHTML = '';
       tiles.forEach(function (t, i) {
         var d = document.createElement('div'); d.className = 'tile t-' + t.id; d.tabIndex = -1;
-        d.onclick = function () { if (i === cur) { if (H.click) H.click(); tiles[i].go(); } else go(i); };
+        d.onclick = function () { var n = tiles.length, c = mod(cur, n); if (i === c) { if (H.click) H.click(); tiles[i].go(); } else { var off = mod(i - c + Math.floor(n / 2), n) - Math.floor(n / 2); go(cur + off); } };
         tr.appendChild(d);
-        var dot = document.createElement('button'); dot.onclick = function () { go(i); }; dots.appendChild(dot);
+        var dot = document.createElement('button'); dot.onclick = function () { var n = tiles.length; go(cur + mod(i - mod(cur, n) + Math.floor(n / 2), n) - Math.floor(n / 2)); }; dots.appendChild(dot);
       });
     }
     tiles.forEach(function (t, i) {
@@ -271,7 +282,7 @@
       if ($('menu').classList.contains('hidden') || document.activeElement === $('nameInput')) return;
       if (e.key === 'ArrowLeft') { go(cur - 1); e.preventDefault(); }
       else if (e.key === 'ArrowRight') { go(cur + 1); e.preventDefault(); }
-      else if (e.key === 'Enter') { if (H.click) H.click(); tiles[cur].go(); e.preventDefault(); }
+      else if (e.key === 'Enter') { if (H.click) H.click(); tiles[mod(cur, tiles.length)].go(); e.preventDefault(); }
     });
     var wheelT = 0;
     $('carTrack').parentNode.addEventListener('wheel', function (e) {

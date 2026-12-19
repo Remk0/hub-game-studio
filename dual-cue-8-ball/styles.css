@@ -224,3 +224,8 @@ table.lb { width: 100%; border-collapse: collapse; font-size: 14px; margin-botto
 .item.new::before { content: "NEW"; position: absolute; top: 8px; left: 8px; z-index: 2; padding: 2px 8px; border-radius: 6px; background: #ff3b47; color: #fff; font: 800 11px var(--display); letter-spacing: .12em; }
 @media (max-width: 760px) { .mhead { padding: 0 18px; } .mstats { justify-items: start; } .cnav { display: none; } }
 .credits { text-align: center; margin: 8px 0 0; font-size: 11px; color: rgba(244,239,230,.4); }
+
+/* looping carousel: tiles positioned around the centre by ui.js */
+.cview { display: block; }
+.track { position: absolute; inset: 0; transform: none !important; }
+.tile { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
