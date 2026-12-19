@@ -63,7 +63,13 @@
   var tA = new V3(), tB = new V3(), tC = new V3(), tQ = new THREE.Quaternion(), tQ2 = new THREE.Quaternion();
   var lim = { halfX: 3, halfZ: 3, maxY: 2.6 };
   var autoAi = null;
-  function cueStats() { return DC.Meta ? DC.Meta.cueStats() : { power: 1, spin: 1, jitter: 0.005, guide: 1 }; }
+  function cueStats() { return DC.Meta ? DC.Meta.cueStats() : { power: 1, spin: 1, jitter: 0.005, guide: 1, chargeMul: 1, rollShoot: 0 }; }
+  /* handling: against the computer you may shoot again while your ball is still rolling slowly */
+  function settled(p, cb) {
+    if (!world.isMoving(cb)) return true;
+    if (cb.state === 'fall' || !G || G.kind !== 'cpu' || p !== G.local) return false;
+    return Math.hypot(cb.vx || 0, cb.vz || 0) < cueStats().rollShoot;
+  }
   var oppState = '', oppStroke = 0, localStrokeHide = 0, whack = null, countShown = 9, flash = 0, fxLightT = 0, hudT = 0;
 
   // ================================================================== boot
@@ -102,17 +108,21 @@
     var token = ++oppToken;
     loadModel(charId, function (model) {
       if (token !== oppToken) return;
-      makeOpponent(idx, model); oppChar = charId;
+      makeOpponent(idx, model, charId); oppChar = charId;
       if (G) UI.setNames(G.names[0], G.names[1]);
     });
   }
-  function makeOpponent(idx, model) {
+  // what the visible character wears: online it is the other player's own set (sent in 'hello'); against the
+  // computer (normal games, tournament, menu) the opponent wears the player's equipped set
+  function oppWear() { return G && G.kind !== 'cpu' ? (net.otherWear || {}) : ((DC.SKIN && DC.SKIN.wear) || {}); }
+  function makeOpponent(idx, model, charId) {
     if (opp && opp.group.parent) opp.group.parent.remove(opp.group);
     opp = null; oppState = '';
     if (!DC.Characters) return;
     try {
       opp = DC.Characters.buildOpponent({ quality: settings.quality, cue: cues[idx], model: model || undefined });
       scene.add(opp.group);
+      if (DC.Wear && DC.Wear.attach) { try { DC.Wear.attach(opp, model ? charId : 'mannequin', oppWear(), { quality: settings.quality }); } catch (e) { console.error('wear failed', e); } }
       if (!cues[idx].group.parent) scene.add(cues[idx].group);
       cues[idx].group.visible = true;
     } catch (e) { console.error('opponent failed', e); opp = null; }
@@ -171,8 +181,10 @@
   }
 
   // ================================================================== match
-  function beginMatch(kind, names) {
+  function beginMatch(kind, names, opts) {
+    opts = opts || {};
     G = {
+      mode: opts.mode || 'vs', level: opts.level || settings.difficulty, ch: opts.ch || settings.opponent, penalty: 0,
       kind: kind, auth: kind !== 'guest', local: kind === 'guest' ? 1 : 0, names: names,
       potted: [0, 0], finalPocket: [null, null], dazeFrom: [1e9, 1e9], dazedUntil: [0, 0],
       whackReadyAt: [CFG.WHACK_COOLDOWN, CFG.WHACK_COOLDOWN], winner: null, time: -3.2,
@@ -189,17 +201,30 @@
     var o = 1 - G.local;
     cues[0].group.visible = cues[1].group.visible = false;
     if (cues[G.local].group.parent !== scene) scene.add(cues[G.local].group);
-    buildOpponent(o, kind === 'cpu' ? settings.opponent : (G.chars ? G.chars[o] : null));
     ai = null;
-    if (kind === 'cpu' && DC.AI) ai = DC.AI.create({ level: settings.difficulty, player: o, world: world, info: aiInfo, act: aiAct });
+    if (G.mode === 'ta') {   // time attack: alone at the table, no rival cue ball, no opponent
+      oppToken++; if (opp && opp.group.parent) opp.group.parent.remove(opp.group); opp = null; oppState = '';
+      cues[1 - G.local].group.visible = false;
+      for (var bid in balls) { var bx = balls[bid]; if (bx.type === 'cue2' || bx.type === 'yellow') { bx.active = false; bx.state = 'potted'; } }   // solo: one colour only
+      syncMeshes(); UI.setRack(1, 0, false);
+    } else buildOpponent(o, kind === 'cpu' ? G.ch : (G.chars ? G.chars[o] : null));
+    if (kind === 'cpu' && G.mode !== 'ta' && DC.AI) ai = DC.AI.create({ level: G.level, player: o, world: world, info: aiInfo, act: aiAct });
     UI.setNames(names[0], names[1], TAGS[0] + (G.local === 0 ? ' · you' : ''), TAGS[1] + (G.local === 1 ? ' · you' : ''));
     UI.setRack(0, 0, false); UI.setRack(1, 0, false); UI.setStatus(0, '7 to go'); UI.setStatus(1, '7 to go');
+    if (G.mode === 'ta') { var best = DC.Meta && DC.Meta.taBest(); UI.setStatus(1, best != null ? 'Best ' + fmtT(best) : 'No best time yet'); }
     UI.setDaze(false); UI.setDazedPanel(0, false); UI.setDazedPanel(1, false); UI.setNet('');
     ['menu', 'lobby', 'win', 'pause'].forEach(UI.hide); UI.show('hud');
-    UI.hint('<b>Mouse</b> aim · hold <b>Space</b> to charge · <b>WASD</b> spin · <b>F</b> whack · <b>V</b> view', 9000);
+    UI.hint(G.mode === 'ta' ? 'Solo: clear your 7 reds, then the 8 in your marked pocket. <b>Scratch +10 s</b>'
+      : '<b>Mouse</b> aim · hold <b>Space</b> to charge · <b>WASD</b> spin · <b>F</b> whack · <b>V</b> view', 9000);
+    if (G.mode === 'tour' && DC.Meta && DC.Meta.tour()) { var tr = DC.Meta.tour(); setTimeout(function () { if (G && G.time < 0) UI.popup('Round ' + (tr.round + 1) + ' of ' + tr.total + ' · game ' + (tr.w + tr.l + 1), { color: '#ffc928' }); }, 400); }
     if (bar) bar.setDim(1);
     au('init'); au('startAmbience'); au('setDazed', false); au('setSlowmo', false);
     if (!QS && canvas.requestPointerLock && document.pointerLockElement !== canvas) { try { canvas.requestPointerLock(); } catch (e) {} }
+  }
+  function startTourGame() {
+    var t = DC.Meta && DC.Meta.tour(); if (!t) return;
+    au('startAmbience');
+    beginMatch('cpu', [myName('You'), t.opp.name], { mode: 'tour', level: t.opp.level, ch: t.opp.ch });
   }
   function toMenu() {
     if (session) { session.close(); session = null; }
@@ -211,17 +236,18 @@
     if (bar) bar.setDim(1);
   }
 
+  function fmtT(t) { t = Math.max(0, Math.round(t)); return ((t / 60) | 0) + ':' + ('0' + (t % 60)).slice(-2); }
   function isDazed(p) { return G.time >= G.dazeFrom[p] && G.time < G.dazedUntil[p]; }
   function whackAllowed() { return G.potted[0] < 7 && G.potted[1] < 7; }
   function canShoot(p) {
     if (!G || G.winner != null || G.time < 0) return false;
     var cb = cueBallOf(p);
-    if (!cb || !cb.active || cb.state === 'fall' || world.isMoving(cb) || isDazed(p)) return false;
+    if (!cb || !cb.active || cb.state === 'fall' || !settled(p, cb) || isDazed(p)) return false;
     if (p === G.local && whack) return false;
     return true;
   }
   function canWhack(p) {
-    return G && G.winner == null && G.time >= G.whackReadyAt[p] && whackAllowed() && !isDazed(p) && G.time >= G.dazedUntil[1 - p] && G.dazeFrom[1 - p] > 1e8;
+    return G && G.mode !== 'ta' && G.winner == null && G.time >= G.whackReadyAt[p] && whackAllowed() && !isDazed(p) && G.time >= G.dazedUntil[1 - p] && G.dazeFrom[1 - p] > 1e8;
   }
 
   // ---------------------------------------------------------------- authoritative actions
@@ -248,12 +274,15 @@
   }
   function onPocketAuth(e) {
     var b = e.ball, t = b.type;
+    if (G.mode === 'ta' && t === 'yellow') { G.penalty += 5; emit({ k: 'pen', s: 5, pk: e.pocket }); return; }
     if (t === 'cue1' || t === 'cue2') {
       var p = t === 'cue1' ? 0 : 1;
+      if (G.mode === 'ta') G.penalty += 10;
       G.respawns.push({ ball: b, at: G.time + 1.4 }); emit({ k: 'scratch', p: p, pk: e.pocket }); return;
     }
     if (t === 'eight') {
       var s = b.lastShooter != null ? b.lastShooter : (G.lastStriker != null ? G.lastStriker : 0);
+      if (G.mode === 'ta') s = 0;
       var ok = G.potted[s] >= 7 && G.finalPocket[s] != null && e.pocket === G.finalPocket[s];
       emit({ k: 'win', w: ok ? s : 1 - s, by: s, ok: ok, early: G.potted[s] < 7, pk: e.pocket }); return;
     }
@@ -300,8 +329,12 @@
       }
     } else if (ev.k === 'scratch') {
       s = screenOf(pocketPos(ev.pk, tA));
-      UI.popup('Scratch!', { x: s.x, y: s.y, color: '#ff8a8f', size: ev.p === me ? '' : 'small' });
+      UI.popup(G.mode === 'ta' ? 'Scratch! +10 s' : 'Scratch!', { x: s.x, y: s.y, color: '#ff8a8f', size: ev.p === me ? '' : 'small' });
       if (ev.p === me) au('ui', 'foul');
+    } else if (ev.k === 'pen') {
+      s = screenOf(pocketPos(ev.pk, tA));
+      UI.popup('+' + ev.s + ' s', { x: s.x, y: s.y, color: '#ff8a8f' }); au('ui', 'foul');
+      UI.setStatus(0, (7 - G.potted[0]) + ' to go · +' + G.penalty + ' s');
     } else if (ev.k === 'whack') {
       G.dazeFrom[1 - ev.f] = ev.at; G.dazedUntil[1 - ev.f] = ev.at + CFG.DAZE_SECONDS;
       if (!G.auth) G.whackReadyAt[ev.f] = ev.at - 0.42 + CFG.WHACK_COOLDOWN;
@@ -309,7 +342,7 @@
     } else if (ev.k === 'win') {
       G.winner = ev.w; G.winEv = ev; G.overAt = timeNow + 2.2; G.charging = false; au('setCharge', null);
       var won = ev.w === me;
-      UI.popup(won ? 'You win!' : 'You lose', { color: won ? '#ffc928' : '#9aa', size: 'big' });
+      UI.popup(G.mode === 'ta' ? (won ? 'Cleared!' : 'Failed') : won ? 'You win!' : 'You lose', { color: won ? '#ffc928' : '#9aa', size: 'big' });
       celebrating = won ? skin('win', 'nod') : null;
       if (celebrating === 'spotlight') au('fx', 'spotlight', 0, 0.75); else au('ui', won ? 'win' : 'lose');
       if (celebrating === 'cheer') au('fx', 'cheer', 0, 0.15);
@@ -457,7 +490,7 @@
     } else if (G.charging) {
       if (!can) { G.charging = false; G.charge[p] = 0; au('setCharge', null); }
       else {
-        G.chargeT += dt; var r = Math.min(1, G.chargeT / CFG.CHARGE_SECONDS); G.charge[p] = r; au('setCharge', r);
+        G.chargeT += dt; var r = Math.min(1, G.chargeT / (CFG.CHARGE_SECONDS * cueStats().chargeMul)); G.charge[p] = r; au('setCharge', r);
         if (!input.held) {
           G.charging = false; input.consumed = true; au('setCharge', null);
           var CS = cueStats(), a = G.aim[p] + (Math.random() + Math.random() + Math.random() - 1.5) * CS.jitter * (0.4 + r), m = CFG.MAX_TIP_OFFSET * CS.spin;
@@ -481,9 +514,9 @@
     var p = G.local, c = cues[p], cb = cueBallOf(p);
     if (whack) return;
     if (localStrokeHide > 0) localStrokeHide -= dt;
-    var showIt = G.winner == null && cb && cb.active && cb.state !== 'fall' && (G.stroke || localStrokeHide > 0 || !world.isMoving(cb)) && G.time > -1.2;
+    var showIt = G.winner == null && cb && cb.active && cb.state !== 'fall' && (G.stroke || localStrokeHide > 0 || settled(G.local, cb)) && G.time > -1.2;
     c.group.visible = !!showIt;
-    if (showIt && (G.stroke || !world.isMoving(cb))) poseLocalCue(0);
+    if (showIt && (G.stroke || settled(G.local, cb))) poseLocalCue(0);
   }
   function updateGuide() {
     var p = G.local;
@@ -542,10 +575,11 @@
   function wireSession(s) {
     session = s;
     s.on('error', function (e) { lobbyState.msg = e.message; lobbyState.err = true; if (!s.connected && lobbyState.stage === 'room' && s.role === 'guest') lobbyState.stage = 'choose'; UI.lobby(lobbyState); });
-    s.on('open', function () { s.send('hello', { name: myName(s.role === 'host' ? 'Host' : 'Guest'), ch: ownChar(settings.character) }); });
+    s.on('open', function () { s.send('hello', { name: myName(s.role === 'host' ? 'Host' : 'Guest'), ch: ownChar(settings.character), wear: (DC.SKIN && DC.SKIN.wear) || null }); });
     s.on('hello', function (d) {
       var nm = String((d && d.name) || 'Player').slice(0, 14);
       net.otherChar = validChar(d && d.ch);
+      net.otherWear = DC.Wear && DC.Wear.clean ? DC.Wear.clean(d && d.wear) : null;   // the friend's hat / eyewear / smokable
       if (s.role === 'host') { lobbyState.seat1 = nm; lobbyState.canStart = true; lobbyState.msg = nm + ' joined. Start when you are both ready.'; }
       else { lobbyState.seat0 = nm; lobbyState.msg = 'Connected. Waiting for ' + nm + ' to start the match.'; }
       lobbyState.err = false; UI.lobby(lobbyState); au('ui', 'ready');
@@ -616,7 +650,9 @@
     if (G && mode === 'play') updateMatch(dtReal);
     else { world.step(dtReal); world.drainEvents(); }
     syncMeshes();
-    driveOpponent(G && paused && G.kind === 'cpu' ? 0 : dtReal * timeScale);
+    var oppDt = G && paused && G.kind === 'cpu' ? 0 : dtReal * timeScale;
+    driveOpponent(oppDt);
+    if (opp && opp.wear) DC.Wear.update(opp, oppDt, timeNow);   // animated wearables (propeller, smoke...)
     if (table.update) table.update(dtReal, timeNow);
     if (bar) bar.update(dtReal, timeNow);
     particles.update(dtReal);
@@ -679,9 +715,9 @@
     var roll = 0; for (var k in balls) { var bb = balls[k]; if (bb.active && bb.state !== 'fall') roll += Math.hypot(bb.vx || 0, bb.vz || 0); }
     au('roll', clamp(roll / 7, 0, 1)); au('setDazed', isDazed(p));
     UI.setDaze(isDazed(p)); UI.setDazedPanel(0, isDazed(0)); UI.setDazedPanel(1, isDazed(1));
-    UI.setClock(G.time); UI.setPower(G.stroke ? G.stroke.from : G.charge[p]); UI.setSpin(G.tip.x, G.tip.y);
+    UI.setClock(G.time + (G.mode === 'ta' && G.time > 0 ? G.penalty : 0)); UI.setPower(G.stroke ? G.stroke.from : G.charge[p]); UI.setSpin(G.tip.x, G.tip.y);
     var left = G.whackReadyAt[p] - G.time;
-    UI.setWhack({ ready: canWhack(p), off: !whackAllowed(), ratio: 1 - clamp(left / CFG.WHACK_COOLDOWN, 0, 1), left: Math.max(0, left) });
+    UI.setWhack({ ready: canWhack(p), off: !whackAllowed() || G.mode === 'ta', ratio: 1 - clamp(left / CFG.WHACK_COOLDOWN, 0, 1), left: Math.max(0, left) });
     if ((hudT -= dtReal) <= 0) {
       hudT = 0.05;
       var cb = cueBallOf(p), a = G.aim[p], arr = []; for (var m in balls) arr.push(balls[m]);
@@ -698,20 +734,45 @@
     if (ev.ok) detail = won ? 'The 8 ball dropped into your marked pocket.' : 'Your rival sank the 8 ball in their marked pocket.';
     else if (ev.early) detail = mineShot ? 'You potted the 8 ball before clearing your colour.' : 'Your rival potted the 8 ball too early, so the match is yours.';
     else detail = mineShot ? 'You sank the 8 ball in the wrong pocket.' : 'Your rival sank the 8 ball in the wrong pocket, so the match is yours.';
-    var t = Math.max(0, G.time | 0), res = DC.Meta ? DC.Meta.finish({ won: won, time: t, shots: G.stats.shots[me] || 0, level: settings.difficulty, online: G.kind !== 'cpu', name: G.names[me] }) : null;
+    if (G.mode === 'ta') return showWinTA(won, ev);
+    var t = Math.max(0, G.time | 0), res = DC.Meta ? DC.Meta.finish({ won: won, time: t, shots: G.stats.shots[me] || 0, level: G.level, online: G.kind !== 'cpu', name: G.names[me] }) : null;
+    var tourKicker = null;
+    if (G.mode === 'tour' && DC.Meta && DC.Meta.tour()) {
+      var tb = DC.Meta.tour(), tr = DC.Meta.tourResult(won), L = DC.Meta.TOUR;
+      tourKicker = 'Tournament · round ' + (tb.round + 1) + ' of ' + tb.total + ' · ' + L[tb.round].name;
+      G.tourState = tr.state;
+      if (tr.state === 'next') detail += ' Games ' + tr.w + '–' + tr.l + ' in this best of 3.';
+      else if (tr.state === 'nextRound') detail += ' You beat ' + L[tb.round].name + ' ' + tr.w + '–' + tr.l + '! +' + tr.bonus + ' bonus points. Next up: ' + L[tb.round + 1].name + ' (' + DC.Meta.level(L[tb.round + 1].level).name + ').';
+      else if (tr.state === 'champion') detail += ' TOURNAMENT CHAMPION! +' + tr.bonus + ' bonus points. Trophies: ' + DC.Meta.trophies + '.';
+      else detail += ' Knocked out ' + tr.w + '–' + tr.l + ' by ' + L[tb.round].name + ' in round ' + (tb.round + 1) + '.';
+    }
     if (res) { detail += ' +' + res.earned + ' points (' + res.parts.map(function (p) { return p[0] + ' ' + p[1]; }).join(', ') + ').' + (res.rank ? ' Leaderboard: #' + res.rank + '.' : ''); UI.refreshPoints(); }
     UI.showWin({ won: won, title: won ? 'You win' : G.names[ev.w] + ' wins', detail: detail,
       stats: [{ v: ((t / 60) | 0) + ':' + ('0' + (t % 60)).slice(-2), l: 'Time' }, { v: G.stats.shots[me] || '–', l: 'Shots' }, { v: res ? '+' + res.earned : '–', l: 'Points' }],
-      againLabel: G.kind === 'guest' ? 'Ask for a rematch' : 'Play again' });
+      againLabel: G.kind === 'guest' ? 'Ask for a rematch' : G.mode === 'tour' ? ({ next: 'Next game', nextRound: 'Next round', champion: 'New tournament', out: 'New tournament' }[G.tourState] || 'Play again') : 'Play again', kicker: tourKicker });
     if (document.exitPointerLock) document.exitPointerLock();
     if (bar) bar.setDim(cos && cos.dimLevel() != null ? cos.dimLevel() : 0.75);
+  }
+
+  function showWinTA(won, ev) {
+    var me = G.local, t = G.time + G.penalty, shots = G.stats.shots[me] || 0;
+    var res = DC.Meta ? DC.Meta.finishTA({ won: won, time: t, shots: shots, name: G.names[me] }) : null;
+    var detail = won ? 'Table cleared in ' + fmtT(t) + (G.penalty ? ' (' + G.penalty + ' s of penalties)' : '') + '.' + (res && res.medal ? ' ' + res.medal + ' medal!' : '')
+      : (ev.early ? 'The 8 ball dropped before your reds were cleared.' : 'The 8 ball dropped in the wrong pocket.');
+    if (res) { detail += ' +' + res.earned + ' points.' + (res.rank ? ' Time attack leaderboard: #' + res.rank + '.' : ''); UI.refreshPoints(); }
+    var m = DC.Meta ? DC.Meta.MEDALS : [];
+    detail += ' Medals: ' + m.map(function (x) { return x[0] + ' ' + fmtT(x[1]); }).join(' · ') + '.';
+    UI.showWin({ won: won, title: won ? fmtT(t) : 'Run failed', detail: detail, kicker: 'Time attack',
+      stats: [{ v: fmtT(t), l: 'Time' }, { v: shots || '–', l: 'Shots' }, { v: res ? '+' + res.earned : '–', l: 'Points' }], againLabel: 'Try again' });
+    if (document.exitPointerLock) document.exitPointerLock();
+    if (bar) bar.setDim(0.75);
   }
 
   // ================================================================== camera
   // The camera may never enter a character: the opponent's body is the polyline pelvis -> chest -> head (it follows the
   // torso when they bend over the table), each sample a vertical capsule down to the floor with a radius from the
   // model width. The camera is pushed out horizontally from every sample it is below the top of.
-  var bodyBox = new THREE.Box3(), headP = new V3(), pelP = new V3(), chestP = new V3(), sP = new V3(), oppRad = 0, oppRadFor = null;
+  var oppTop = 0.23, bodyBox = new THREE.Box3(), headP = new V3(), pelP = new V3(), chestP = new V3(), sP = new V3(), oppRad = 0, oppRadFor = null;
   function pushOut(p, c, r, top) {
     if (p.y > top) return;
     var dx = p.x - c.x, dz = p.z - c.z, d = Math.hypot(dx, dz);
@@ -722,8 +783,10 @@
   function keepOutOfBodies(p) {
     if (!opp || !opp.group.visible) return;
     if (oppRadFor !== opp) {
-      bodyBox.setFromObject(opp.group); var sz = bodyBox.getSize(tC);
+      if (DC.Wear && DC.Wear.without) DC.Wear.without(opp, function () { bodyBox.setFromObject(opp.group); }); else bodyBox.setFromObject(opp.group);   // hats don't count
+      var sz = bodyBox.getSize(tC);
       oppRad = clamp(Math.min(sz.x, sz.z) * 0.5 + 0.12, 0.32, 0.6); oppRadFor = opp;
+      opp.getHeadPosition(headP); oppTop = clamp(bodyBox.max.y - headP.y + 0.08, 0.23, 0.9);   // real body top above the head point (round Bitterbal reaches far above it)
     }
     var N = opp.rig && opp.rig.nodes;
     opp.getHeadPosition(headP);
@@ -732,7 +795,7 @@
     for (var pass = 0; pass < 2; pass++) {
       for (var i = 0; i <= 8; i++) {
         if (i <= 4) sP.lerpVectors(pelP, chestP, i / 4); else sP.lerpVectors(chestP, headP, (i - 4) / 4);
-        pushOut(p, sP, i === 8 ? Math.min(oppRad, 0.45) : oppRad, sP.y + (i === 8 ? 0.23 : 0.25));
+        pushOut(p, sP, oppRad, sP.y + (i === 8 ? oppTop : Math.max(0.25, oppTop * i / 8)));
       }
     }
   }
@@ -774,6 +837,8 @@
       au('setVolume', { master: s.volume });
       if (R && s.quality !== R.quality) { UI.loading('Changing graphics…'); setTimeout(function () { location.reload(); }, 60); }
     },
+    timeAttack: function () { au('startAmbience'); beginMatch('cpu', [myName('You'), 'The clock'], { mode: 'ta' }); },
+    tournament: function () { if (DC.Meta) DC.Meta.tourStart(); startTourGame(); },
     playCpu: function () { au('startAmbience'); beginMatch('cpu', [myName('You'), charName(ownChar(settings.opponent))]); },
     online: function () { au('startAmbience'); openLobby(); },
     create: function () {
@@ -788,11 +853,12 @@
     start: function () { if (session && session.connected) startOnline(); },
     lobbyBack: function () { toMenu(); },
     resume: function () { setPaused(false); },
-    restart: function () { if (!G) return; if (G.kind === 'cpu') beginMatch('cpu', G.names); else if (G.kind === 'host') startOnline(); UI.hide('pause'); },
+    restart: function () { if (!G) return; if (G.kind === 'cpu') beginMatch('cpu', G.names, { mode: G.mode, level: G.level, ch: G.ch }); else if (G.kind === 'host') startOnline(); UI.hide('pause'); },
     quit: function () { toMenu(); },
     again: function () {
       if (!G) return toMenu();
-      if (G.kind === 'cpu') beginMatch('cpu', G.names);
+      if (G.mode === 'tour') { if (!DC.Meta.tour()) DC.Meta.tourStart(); startTourGame(); }
+      else if (G.kind === 'cpu') beginMatch('cpu', G.names, { mode: G.mode, level: G.level, ch: G.ch });
       else if (G.kind === 'host') startOnline();
       else if (session) { session.send('again', {}); UI.$('btnAgain').textContent = 'Asked…'; }
     }
@@ -806,7 +872,8 @@
     sim: function (seconds, dt) { dt = dt || 1 / 60; var save = R.render; R.render = function () {}; for (var t = 0; t < seconds; t += dt) frameStep(dt); R.render = save; frameStep(dt); },
     strike: function (p, a, v, tx, ty) { G.aim[p] = a; doStrike(p, { dirX: Math.cos(a), dirZ: Math.sin(a), speed: v, tipX: tx || 0, tipY: ty || 0 }); },
     whack: function (p) { requestWhack(p); }, forceWin: function (p) { if (G && G.winner == null) emit({ k: 'win', w: p, by: p, ok: true, early: false, pk: 0 }); }, view: function (v) { view = v; }, look: function (px, py, pz, lx, ly, lz) { view = 'free'; camera.position.set(px, py, pz); camera.lookAt(lx, ly, lz); frameStep(1 / 60); }, cam: function (d, h) { camDist = d; camH = h; },
-    canShoot: function (p) { return canShoot(p); }, canWhack: function (p) { return canWhack(p); },
+    canShoot: function (p) { return canShoot(p); },
+    camInfo: function () { if (!opp) return null; var bx = new THREE.Box3(); if (DC.Wear && DC.Wear.without) DC.Wear.without(opp, function () { bx.setFromObject(opp.group); }); else bx.setFromObject(opp.group); var hp = new V3(); opp.getHeadPosition(hp); return { cam: camera.position.toArray().map(function (v) { return +v.toFixed(3); }), min: bx.min.toArray().map(function (v) { return +v.toFixed(2); }), max: bx.max.toArray().map(function (v) { return +v.toFixed(2); }), head: hp.toArray().map(function (v) { return +v.toFixed(2); }), inside: bx.containsPoint(camera.position), rad: +oppRad.toFixed(2) }; }, canWhack: function (p) { return canWhack(p); },
     headless: function (on) { if (on === false) { if (R._render) R.render = R._render; return; } if (!R._render) R._render = R.render; R.render = function () {}; }, loop: function (fps) { var last = performance.now(); setInterval(function () { var n = performance.now(); frameStep(Math.min((n - last) / 1000, 0.05)); last = n; }, 1000 / fps); },
     lobby: function () { return lobbyState; }, net: net, balls: function () { return balls; },
     // let a computer player take over the local seat (testing / demo)

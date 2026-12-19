@@ -22,7 +22,7 @@
     }
     ['nameInput', 'difficulty', 'quality', 'volume', 'opponentSel', 'characterSel'].forEach(function (id) { $(id).addEventListener('change', sync); });
     $('volume').addEventListener('input', sync);
-    var map = { btnCpu: 'playCpu', btnOnline: 'online', btnCreate: 'create', btnStart: 'start', btnLobbyBack: 'lobbyBack',
+    var map = { btnCpu: 'playCpu', btnOnline: 'online', btnTA: 'timeAttack', btnTour: 'tournament', btnCreate: 'create', btnStart: 'start', btnLobbyBack: 'lobbyBack',
                 btnResume: 'resume', btnRestart: 'restart', btnQuit: 'quit', btnAgain: 'again', btnMenu: 'quit' };
     Object.keys(map).forEach(function (id) {
       $(id).addEventListener('click', function () { sync(); if (h.click) h.click(); if (h[map[id]]) h[map[id]](); });
@@ -146,6 +146,7 @@
         : 'linear-gradient(90deg,' + hex(it.red) + ' 0 50%,' + hex(it.yellow) + ' 50%)';
       else if (it.img && shopCat === 'venue') { sw.className = 'sw opp'; var vi = document.createElement('img'); vi.src = it.img; vi.alt = ''; vi.onerror = function () { vi.remove(); sw.textContent = it.desc; sw.className = 'sw txt'; }; sw.appendChild(vi); }
       else if (shopCat === 'cueball') { if (DC.Balls && DC.Balls.cueBallPreview) { sw.className = 'sw ball'; sw.appendChild(DC.Balls.cueBallPreview(it.id, 92)); } else { sw.className = 'sw txt'; sw.textContent = it.desc; } }
+      else if (shopCat === 'hat' || shopCat === 'eyes' || shopCat === 'smoke') { sw.className = 'sw opp'; var wi = document.createElement('img'); wi.src = 'img/wear_' + shopCat + '_' + it.id + '.jpg'; wi.alt = ''; wi.onerror = function () { wi.remove(); sw.textContent = it.desc; sw.className = 'sw txt'; }; sw.appendChild(wi); }
       else if (shopCat === 'frame') sw.style.background = it.sw;
       else if (shopCat === 'whack' || shopCat === 'win') { sw.className = 'sw txt icon'; sw.textContent = it.icon; }
       else if (shopCat === 'opp') { sw.className = 'sw opp'; var im = document.createElement('img'); im.src = it.img; im.alt = it.name; sw.appendChild(im); }
@@ -156,7 +157,7 @@
       var p = document.createElement('i'); p.textContent = eq ? (shopCat === 'opp' ? 'Your opponent' : 'Equipped') : own ? 'Owned' : locked ? (why + ' · ' + it.price + ' points') : (it.price + ' points');
       if (shopCat === 'cue') {
         var stats = document.createElement('div'); stats.className = 'stats3';
-        [['Power', it.power], ['Accuracy', it.acc], ['Spin', it.spin]].forEach(function (s) {
+        [['Power', it.power], ['Accuracy', it.acc], ['Handling', it.handling || 3], ['Spin', it.spin]].forEach(function (s) {
           var r = document.createElement('div'); r.className = 'srow';
           var l = document.createElement('span'); l.textContent = s[0]; var bar = document.createElement('span'); bar.className = 'bar';
           var f = document.createElement('span'); f.style.width = (s[1] * 10) + '%'; bar.appendChild(f); r.appendChild(l); r.appendChild(bar); stats.appendChild(r);
@@ -176,7 +177,7 @@
   UI.renderBoard = function () {
     var M = DC.Meta, lv = $('boardLevels');
     if (!lv.children.length) {
-      [{ id: 'all', name: 'All' }].concat(M.LEVELS, [{ id: 'online', name: 'Online' }]).forEach(function (L) {
+      [{ id: 'all', name: 'All' }].concat(M.LEVELS, [{ id: 'online', name: 'Online' }, { id: 'ta', name: 'Time attack' }]).forEach(function (L) {
         var b = document.createElement('button'); b.textContent = L.name; b.dataset.lvl = L.id;
         b.onclick = function () { boardLvl = L.id; UI.renderBoard(); }; lv.appendChild(b);
       });
@@ -187,7 +188,7 @@
     var rows = M.board(boardLvl, boardBy), tb = $('boardRows'); tb.innerHTML = '';
     if (!rows.length) { var tr = document.createElement('tr'); var td = document.createElement('td'); td.colSpan = 6; td.textContent = 'No wins yet. Beat the computer to get on the board.'; tr.appendChild(td); tb.appendChild(tr); return; }
     rows.forEach(function (r, i) {
-      var tr = document.createElement('tr'), lvl = r.level === 'online' ? 'Online' : M.level(r.level).name;
+      var tr = document.createElement('tr'), lvl = r.level === 'online' ? 'Online' : r.level === 'ta' ? 'Time attack' : M.level(r.level).name;
       [i + 1, r.name, ((r.time / 60) | 0) + ':' + ('0' + (r.time % 60)).slice(-2), r.shots, lvl, r.points].forEach(function (v) { var td = document.createElement('td'); td.textContent = v; tr.appendChild(td); });
       tb.appendChild(tr);
     });

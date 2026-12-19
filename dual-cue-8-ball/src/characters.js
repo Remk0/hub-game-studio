@@ -280,7 +280,7 @@
     // -------------------------------------------------------------------------------
     // Bind: find the joints, record the rest pose, derive every dimension from it
     // -------------------------------------------------------------------------------
-    function isCards(o) { return !!(o.material && /haircards/.test(o.material.name || '')); }
+    function isCards(o) { return !!(o.userData.wearable || (o.material && /haircards/.test(o.material.name || ''))); }   // hair cards and worn items (hats...) never count as body
     function skinBox(out, root) {        // like Box3.setFromObject, but ignores hair-card meshes (they would inflate girth/grip/height)
       out.makeEmpty();
       root.traverse(function (o) {
