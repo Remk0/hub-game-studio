@@ -131,16 +131,42 @@
   function hex(n) { return '#' + ('00000' + n.toString(16)).slice(-6); }
   UI.refreshPoints = function () { var p = DC.Meta ? DC.Meta.points : 0; $('ptsOut').textContent = p; $('ptsShop').textContent = p; if (UI.refreshMenu) UI.refreshMenu(); };
   var shopCat = 'cue';
+  /* shop groups -> categories */
+  var GROUPS = [
+    { name: 'Cues', cats: [['cue', 'Cues']] },
+    { name: 'Table', cats: [['cloth', 'Cloth'], ['frame', 'Frame']] },
+    { name: 'Balls', cats: [['balls', 'Ball sets'], ['cueball', 'Your cue ball']] },
+    { name: 'Theme', cats: [['venue', 'Venues'], ['whack', 'Whack effect'], ['win', 'Victory']] },
+    { name: 'Wearables', cats: [['hat', 'Hats'], ['eyes', 'Eyewear'], ['smoke', 'Smokables']] },
+    { name: 'Opponents', cats: [['opp', 'Opponents']] }
+  ];
+  function groupOf(cat) { for (var i = 0; i < GROUPS.length; i++) for (var j = 0; j < GROUPS[i].cats.length; j++) if (GROUPS[i].cats[j][0] === cat) return GROUPS[i]; return GROUPS[0]; }
+  function badge(b, n) { var bd = b.querySelector('.bdg'); if (n && !bd) { bd = document.createElement('span'); bd.className = 'bdg'; b.appendChild(bd); } if (bd) { if (n) bd.textContent = n; else bd.remove(); } }
+  function renderTabs(onEquip) {
+    var M = DC.Meta, cur = groupOf(shopCat), gbox = $('shopGroups'), sbox = $('shopTabs');
+    gbox.innerHTML = ''; sbox.innerHTML = '';
+    GROUPS.forEach(function (g) {
+      var b = document.createElement('button'); b.textContent = g.name; b.className = g === cur ? 'on' : '';
+      badge(b, g.cats.reduce(function (n, c) { return n + (c[0] === shopCat ? 0 : M.newItems(c[0]).length); }, 0));
+      b.onclick = function () {
+        var pick = g.cats[0][0]; for (var i = 0; i < g.cats.length; i++) if (M.newItems(g.cats[i][0]).length) { pick = g.cats[i][0]; break; }
+        shopCat = pick; UI.renderShop(onEquip);
+      };
+      gbox.appendChild(b);
+    });
+    sbox.classList.toggle('hidden', cur.cats.length < 2);
+    cur.cats.forEach(function (c) {
+      var b = document.createElement('button'); b.textContent = c[1]; b.className = c[0] === shopCat ? 'on' : '';
+      badge(b, c[0] === shopCat ? 0 : M.newItems(c[0]).length);
+      b.onclick = function () { shopCat = c[0]; UI.renderShop(onEquip); };
+      sbox.appendChild(b);
+    });
+  }
   UI.renderShop = function (onEquip) {
     var M = DC.Meta; UI.refreshPoints();
     var fresh = M.newItems(shopCat);
     M.markSeen(shopCat);
-    [].forEach.call($('shopTabs').children, function (b) {
-      b.classList.toggle('on', b.dataset.cat === shopCat);
-      var n = b.dataset.cat === shopCat ? 0 : M.newItems(b.dataset.cat).length, bd = b.querySelector('.bdg');
-      if (n && !bd) { bd = document.createElement('span'); bd.className = 'bdg'; b.appendChild(bd); }
-      if (bd) { if (n) bd.textContent = n; else bd.remove(); }
-    });
+    renderTabs(onEquip);
     var box = $('shopItems'); box.innerHTML = '';
     var stats = null;
     M.SHOP[shopCat].forEach(function (it) {
@@ -203,7 +229,6 @@
     });
   };
   UI.initMeta = function (h) {
-    [].forEach.call($('shopTabs').children, function (b) { b.onclick = function () { shopCat = b.dataset.cat; UI.renderShop(h.equip); }; });
     $('btnShop').onclick = function () { if (h.click) h.click(); for (var c in DC.Meta.SHOP) if (DC.Meta.newItems(c).length) { shopCat = c; break; } UI.hide('menu'); UI.show('shop'); UI.renderShop(h.equip); };
     buildMenu(h);
     $('btnBoard').onclick = function () { if (h.click) h.click(); UI.hide('menu'); UI.show('board'); UI.renderBoard(); };
