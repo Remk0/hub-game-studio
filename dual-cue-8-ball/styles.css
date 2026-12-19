@@ -229,3 +229,25 @@ table.lb { width: 100%; border-collapse: collapse; font-size: 14px; margin-botto
 .cview { display: block; }
 .track { position: absolute; inset: 0; transform: none !important; }
 .tile { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+
+/* ---------------- contrast pass: buttons and tiles stand out from the dark room ---------------- */
+button { background: linear-gradient(180deg, #4a3f36, #2f2722); border: 1px solid rgba(255, 215, 150, .45); color: #fff6e6; box-shadow: 0 3px 10px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.18); }
+button:hover:not(:disabled) { background: linear-gradient(180deg, #5d5045, #3b312a); border-color: #ffd75e; }
+button.ghost { background: rgba(20, 15, 12, .85); color: #f4efe6; border: 1px solid rgba(255, 255, 255, .45); }
+button.ghost:hover:not(:disabled) { background: rgba(60, 48, 40, .95); border-color: #ffd75e; }
+button:disabled { opacity: .5; }
+.tabs button, .seg button, #boardLevels button, #boardSort button { background: #2a221d; border-color: rgba(255, 255, 255, .35); color: #f4efe6; }
+.tabs button.on, #boardLevels button.on, #boardSort button.on { background: #ffd75e; color: #1a1208; border-color: #ffd75e; }
+.item button:not(:disabled) { background: linear-gradient(180deg, #ffd75e, #e0a91c); color: #1a1208; border-color: #ffd75e; font-weight: 700; }
+.item button:disabled { background: #2a221d; color: #bdb2a2; }
+/* carousel: solid, readable tiles on a darkened stage */
+.carousel::before { content: ""; position: absolute; left: 0; right: 0; top: 6%; bottom: 6%; background: radial-gradient(ellipse at center, rgba(0,0,0,.72), rgba(0,0,0,.35) 60%, transparent 78%); pointer-events: none; }
+.tile { opacity: 1 !important; background: linear-gradient(160deg, color-mix(in srgb, var(--hue) 85%, #fff 8%), color-mix(in srgb, var(--hue) 35%, #0b0807) 70%); border: 2px solid color-mix(in srgb, var(--hue) 55%, #fff); filter: brightness(calc(1 - min(var(--d), 3) * .17)) saturate(calc(1 - min(var(--d), 2) * .2)) !important; }
+.tile.on { border-color: #fff; box-shadow: 0 0 0 3px #ffd75e, 0 30px 80px rgba(0,0,0,.75), 0 0 70px color-mix(in srgb, var(--hue) 60%, transparent); }
+.tile .ico { color: #fff; }
+.tile .tt { background: linear-gradient(180deg, transparent, rgba(0,0,0,.55) 35%); padding-top: 26px; }
+.tile .tt i { color: rgba(255, 250, 240, .85); }
+.cnav { background: #ffd75e; color: #1a1208; border: 0; font-weight: 700; box-shadow: 0 6px 20px rgba(0,0,0,.6); }
+.cnav:hover:not(:disabled) { background: #ffe58f; }
+.chip { background: rgba(0,0,0,.7); border-color: rgba(255,255,255,.3); color: #f4efe6; }
+.ptile { border-color: rgba(255,255,255,.35); background: #241d19; }
