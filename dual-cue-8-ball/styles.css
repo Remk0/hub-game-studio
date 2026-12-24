@@ -260,6 +260,51 @@ button:disabled { opacity: .5; }
 #shopTabs.subs button { font-size: 12px; padding: 6px 12px; position: relative; }
 #shopTabs.subs button.on { background: #fff6e6; color: #1a1208; border-color: #fff6e6; }
 
+/* ---------------- colour pass: the menus are bright; the backdrop glows in the colour of the chosen tile ---------------- */
+@property --cur { syntax: "<color>"; inherits: true; initial-value: #ff3345; }
+#menu { --cur: #ff3345; transition: --cur .5s; background: none; }
+.mwrap { background:
+  radial-gradient(70% 75% at 50% 52%, color-mix(in srgb, var(--cur) 78%, transparent), transparent 78%),
+  radial-gradient(55% 80% at 0% 0%, rgba(255, 45, 135, .8), transparent 70%),
+  radial-gradient(55% 80% at 100% 0%, rgba(20, 150, 255, .8), transparent 70%),
+  radial-gradient(70% 60% at 0% 100%, rgba(120, 50, 255, .8), transparent 70%),
+  radial-gradient(70% 60% at 100% 100%, rgba(255, 130, 20, .75), transparent 70%),
+  rgba(28, 12, 60, .62); }
+.carousel::before { display: none; }
+.mhead .kicker { color: #ffe45c; text-shadow: 0 2px 8px rgba(30, 0, 60, .6); }
+.mhead h1 { color: #fff; text-shadow: 0 3px 0 rgba(40, 0, 80, .55), 0 8px 26px rgba(30, 0, 60, .55); }
+.mhead h1 em { color: #ffd21f; }
+.tile { background: linear-gradient(165deg, color-mix(in srgb, var(--hue) 82%, #fff), var(--hue) 55%, color-mix(in srgb, var(--hue) 72%, #1a0540)); border: 3px solid color-mix(in srgb, var(--hue) 45%, #fff); box-shadow: 0 18px 44px rgba(20, 0, 50, .5); filter: brightness(calc(1 - min(var(--d), 3) * .06)) !important; }
+.tile.on { border-color: #fff; box-shadow: 0 0 0 4px #ffd21f, 0 24px 60px rgba(20, 0, 50, .55), 0 0 90px color-mix(in srgb, var(--hue) 80%, transparent); }
+.tile .art { filter: saturate(1.2) brightness(1.12); }
+.tile .art::after { background: linear-gradient(180deg, transparent 72%, var(--hue)); }
+.tile .tt { background: none; }
+.tile .tt b { color: #fff; text-shadow: 0 2px 6px rgba(20, 0, 50, .6); }
+.tile .tt i { color: #fff; text-shadow: 0 1px 4px rgba(20, 0, 50, .7); }
+.chip { background: linear-gradient(180deg, #7a35ff, #4b18c9); border: 1px solid rgba(255, 255, 255, .5); color: #fff; }
+.chip:nth-child(2) { background: linear-gradient(180deg, #0fb487, #067a5b); }
+.chip:nth-child(3) { background: linear-gradient(180deg, #f0761b, #b94a06); }
+.chip b { color: #ffe45c; } .chip:nth-child(3) b { color: #fff3a8; }
+.cnav { background: linear-gradient(180deg, #ffe45c, #ffb300); box-shadow: 0 6px 20px rgba(20, 0, 50, .5); }
+.cdots button { background: rgba(255, 255, 255, .55); } .cdots button.on { background: #ffd21f; }
+.mname, .chelp, .msettings { color: #fff; text-shadow: 0 1px 5px rgba(20, 0, 50, .7); }
+.credits, .credits a { color: rgba(255, 255, 255, .85); }
+#menu input:not([type=range]), #menu select { background: rgba(40, 14, 90, .75); border-color: rgba(255, 255, 255, .5); color: #fff; }
+#menu input[type=range], .setRange input { accent-color: #ffd21f; }
+#menu select option { background: #2a0f5c; }
+#menu .msettings button { background: linear-gradient(180deg, #7a35ff, #4b18c9); border-color: rgba(255, 255, 255, .55); color: #fff; }
+#menu .msettings button:hover { background: linear-gradient(180deg, #9157ff, #5c22e6); }
+/* cards behind the menu: setup, lobby, shop, leaderboard, settings */
+.card { background: linear-gradient(150deg, rgba(74, 24, 140, .95), rgba(34, 18, 96, .96) 55%, rgba(12, 52, 120, .95)); border: 2px solid rgba(190, 140, 255, .55); }
+.overlay:not(#menu) { background: radial-gradient(ellipse at center, rgba(60, 20, 120, .3), rgba(16, 6, 44, .78)); }
+.card h2 { color: #fff; } .card .kicker { color: #ffe45c; }
+.tabs button, .seg button, #boardLevels button, #boardSort button { background: #4b2394; border-color: rgba(200, 160, 255, .6); }
+button.ghost { background: rgba(50, 20, 110, .85); border-color: rgba(200, 160, 255, .65); }
+button.ghost:hover:not(:disabled) { background: rgba(88, 42, 170, .95); }
+.item, .ptile { background: rgba(20, 8, 60, .55); border-color: rgba(190, 150, 255, .45); }
+.ptile:hover { border-color: #ff7ac0; } .ptile.on, .item.eq { border-color: #ffd21f; }
+.item button:disabled { background: #3a2070; color: #d9c9f5; }
+
 /* ---------------- mobile / touch ---------------- */
 #touchUI, #rotate { display: none; }
 html.touch #touchUI { display: block; }
