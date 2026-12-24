@@ -432,3 +432,4 @@ html.fx-slow #view { filter: saturate(.7); }
 html.fx-daze #view { filter: blur(2px) saturate(.6); }
 html.dc-rm.fx-daze #view { filter: saturate(.75); }   /* Reduced motion: no blur */
 #flash { position: fixed; inset: 0; pointer-events: none; opacity: 0; background: #ffd97a; }
+.tile.t-cpu .art img { object-position: 50% 30%; }   /* square opponent portrait (img/tile_cpu_<id>.webp) */
