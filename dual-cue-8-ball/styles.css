@@ -420,11 +420,11 @@ html.touch #tView { right: auto; left: calc(74px + env(safe-area-inset-left)); }
 
 /* ---------------- menu tile key art (img/tile_<id>.webp, 640 x 640): the subject sits in the upper part of the picture, so wide
    art boxes (phones) crop from the bottom first ---------------- */
-.tile.t-ta .art img { object-position: 50% 12%; }
-.tile.t-tour .art img { object-position: 50% 20%; }
-.tile.t-online .art img { object-position: 50% 25%; }
-.tile.t-board .art img { object-position: 50% 38%; }
-.tile.t-shop .art img { object-position: 50% 30%; }
+.tile.t-ta .art.pic { background-position: 50% 12%; }
+.tile.t-tour .art.pic { background-position: 50% 20%; }
+.tile.t-online .art.pic { background-position: 50% 25%; }
+.tile.t-board .art.pic { background-position: 50% 38%; }
+.tile.t-shop .art.pic { background-position: 50% 30%; }
 
 /* fix15: low quality (no post-processing pass): the daze look, the whack flash and the slow-motion look are done here (classes set by game.js cssFx) */
 #view { transition: filter .25s; }
@@ -432,4 +432,12 @@ html.fx-slow #view { filter: saturate(.7); }
 html.fx-daze #view { filter: blur(2px) saturate(.6); }
 html.dc-rm.fx-daze #view { filter: saturate(.75); }   /* Reduced motion: no blur */
 #flash { position: fixed; inset: 0; pointer-events: none; opacity: 0; background: #ffd97a; }
-.tile.t-cpu .art img { object-position: 50% 30%; }   /* square opponent portrait (img/tile_cpu_<id>.webp) */
+.tile.t-cpu .art.pic { background-position: 50% 30%; }   /* square opponent portrait (img/tile_cpu_<id>.webp) */
+
+.tile .art.pic { background-size: cover; background-repeat: no-repeat; background-position: 50% 30%; }   /* tile pictures are cover backgrounds (never stretched) */
+.tile.t-ta .art.pic { background-position: 50% 12%; }
+.tile.t-tour .art.pic { background-position: 50% 20%; }
+.tile.t-online .art.pic { background-position: 50% 25%; }
+.tile.t-board .art.pic { background-position: 50% 38%; }
+.tile.t-shop .art.pic { background-position: 50% 30%; }
+.tile.t-cpu .art.pic { background-position: 50% 30%; }
