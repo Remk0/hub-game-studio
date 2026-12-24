@@ -305,6 +305,15 @@ button.ghost:hover:not(:disabled) { background: rgba(88, 42, 170, .95); }
 .ptile:hover { border-color: #ff7ac0; } .ptile.on, .item.eq { border-color: #ffd21f; }
 .item button:disabled { background: #3a2070; color: #d9c9f5; }
 
+.stats .toShop { cursor: pointer; border: 1px solid #ffd21f; color: #ffe45c; } .stats .toShop:hover { background: rgba(120, 60, 220, .75); }
+.item.look { border-color: #ffd21f; box-shadow: 0 0 0 2px #ffd21f, 0 0 34px rgba(255, 210, 31, .6); }
+
+/* shop: a cue is shown whole, over two columns */
+#shop .item.cue { grid-column: span 2; }
+.item .sw.cue { height: auto; padding: 8px 8px 6px; background: radial-gradient(ellipse at 50% 30%, #2c8a62, #14503a); }
+.item .sw.cue canvas { width: 100%; height: auto; }
+.item.cue .stats3 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 18px; }
+
 /* ---------------- mobile / touch ---------------- */
 #touchUI, #rotate { display: none; }
 html.touch #touchUI { display: block; }
