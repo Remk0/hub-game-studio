@@ -314,6 +314,16 @@ button.ghost:hover:not(:disabled) { background: rgba(88, 42, 170, .95); }
 .item .sw.cue canvas { width: 100%; height: auto; }
 .item.cue .stats3 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 18px; }
 
+/* top of the menu: Daily and Leaderboard */
+.mtop { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; justify-content: flex-end; }
+#menuTop { display: flex; gap: 10px; }
+#menuTop button { position: relative; display: flex; align-items: center; gap: 8px; padding: 9px 16px 9px 12px; font-size: 15px; letter-spacing: .06em; color: #fff; border: 1px solid rgba(255, 255, 255, .6); }
+#menuTop svg { width: 22px; height: 22px; }
+#topDaily { background: linear-gradient(180deg, #ff9a3d, #e2560a); } #topDaily:hover { background: linear-gradient(180deg, #ffab5c, #f0650f); }
+#topBoard { background: linear-gradient(180deg, #ff5fae, #cf2477); } #topBoard:hover { background: linear-gradient(180deg, #ff7dbe, #e02f86); }
+#menuTop .bang { top: -9px; right: -8px; width: 22px; height: 22px; font-size: 15px; }
+@media (max-height: 520px), (max-width: 760px) { .mtop { gap: 12px; } .mname { font-size: 0; gap: 0; } .mname input { width: 116px; font-size: 14px; } #menuTop button { padding: 8px 12px 8px 9px; font-size: 13px; } #menuTop svg { width: 19px; height: 19px; } }
+
 /* ---------------- mobile / touch ---------------- */
 #touchUI, #rotate { display: none; }
 html.touch #touchUI { display: block; }
