@@ -1,0 +1,19 @@
+{
+  "name": "Dual Cue 8 Ball",
+  "short_name": "Dual Cue",
+  "description": "3D pool with two cue balls and no turns: both players shoot at the same time. Play odd opponents, solo games, tournaments or a friend online.",
+  "lang": "en",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "landscape",
+  "background_color": "#0b0705",
+  "theme_color": "#0b0705",
+  "categories": ["games", "sports"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
