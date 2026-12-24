@@ -6,7 +6,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Dual Cue 8 Ball</title>
-<link rel="stylesheet" href="styles.css?v=1798057987">
+<link rel="stylesheet" href="styles.css?v=1798073980">
 </head>
 <body>
 <canvas id="view"></canvas>
@@ -111,7 +111,7 @@
     <div class="tabs groups" id="shopGroups"></div>
     <div class="tabs subs" id="shopTabs"></div>
     <div class="items" id="shopItems"></div>
-    <p class="msg" id="shopMsg">Win games to earn points. Equipping an item reloads the table.</p>
+    <p class="msg" id="shopMsg">Win games to earn points. What you equip is used at once; a new venue reloads the room.</p>
     <button id="btnShopBack" class="ghost">Back</button>
   </div>
 </section>
@@ -122,7 +122,7 @@
     <div class="tabs" id="boardLevels"></div>
     <div class="tabs small" id="boardSort"><button data-by="time" class="on">Fastest win</button><button data-by="shots">Fewest shots</button></div>
     <table class="lb"><thead><tr><th>#</th><th>Player</th><th>Time</th><th>Shots</th><th>Level</th><th>Points</th></tr></thead><tbody id="boardRows"></tbody></table>
-    <p class="msg">Only wins count. Points per win: 100 × level, plus a speed bonus under 4 minutes and an accuracy bonus under 30 shots.</p>
+    <p class="msg">Only wins count. Points per win: 150 × the level multiplier (Beginner ×0.5 up to Legend ×4.5; online counts as ×1), plus a speed bonus under 4 minutes and an accuracy bonus under 30 shots.</p>
     <button id="btnBoardBack" class="ghost">Back</button>
   </div>
 </section>
@@ -162,24 +162,34 @@
 <script src="lib/UnrealBloomPass.js"></script>
 <script src="lib/GLTFLoader.js"></script>
 <script src="lib/meshopt_decoder.js"></script>
-<script src="src/config.js?v=1798057987"></script>
-<script src="src/render.js?v=1798057987"></script>
-<script src="src/meta.js?v=1798057987"></script>
-<script src="src/physics.js?v=1798057987"></script>
-<script src="src/audio.js?v=1798057987"></script>
-<script src="src/patterns.js?v=1798057987"></script>
-<script src="src/table.js?v=1798057987"></script>
-<script src="src/bar.js?v=1798057987"></script>
-<script src="src/wear.js?v=1798057987"></script>
-<script src="src/wear_hats.js?v=1798057987"></script>
-<script src="src/wear_eyes.js?v=1798057987"></script>
-<script src="src/wear_smoke.js?v=1798057987"></script>
-<script src="src/characters.js?v=1798057987"></script>
-<script src="src/ai.js?v=1798057987"></script>
-<script src="src/net.js?v=1798057987"></script>
-<script src="src/ui.js?v=1798057987"></script>
-<script src="src/fx.js?v=1798057987"></script>
-<script src="src/fur.js?v=1798057987"></script>
-<script src="src/game.js?v=1798057987"></script>
+<script src="src/config.js?v=1798073980"></script>
+<script src="src/render.js?v=1798073980"></script>
+<script src="src/meta.js?v=1798073980"></script>
+<script src="src/physics.js?v=1798073980"></script>
+<script src="src/audio.js?v=1798073980"></script>
+<script src="src/patterns.js?v=1798073980"></script>
+<script src="src/table.js?v=1798073980"></script>
+<script src="src/bar.js?v=1798073980"></script>
+<script src="src/wear.js?v=1798073980"></script>
+<script src="src/wear_hats.js?v=1798073980"></script>
+<script src="src/wear_eyes.js?v=1798073980"></script>
+<script src="src/wear_smoke.js?v=1798073980"></script>
+<script src="src/characters.js?v=1798073980"></script>
+<script src="src/ai.js?v=1798073980"></script>
+<script src="src/net.js?v=1798073980"></script>
+<script src="src/ui.js?v=1798073980"></script>
+<script src="src/fx.js?v=1798073980"></script>
+<script src="src/fur.js?v=1798073980"></script>
+<script src="src/perf.js?v=1798073980"></script>
+<script src="src/chalk.js?v=1798073980"></script>
+<script src="src/intro.js?v=1798073980"></script>
+<script src="src/tamodes.js?v=1798073980"></script>
+<script src="src/sp_countdown.js?v=1798073980"></script>
+<script src="src/sp_hotpocket.js?v=1798073980"></script>
+<script src="src/sp_survival.js?v=1798073980"></script>
+<script src="src/sp_oneshot.js?v=1798073980"></script>
+<script src="src/tutorial.js?v=1798073980"></script>
+<script src="src/settings.js?v=1798073980"></script><!-- settings: panel, key choices, save code, safety nets; before game.js -->
+<script src="src/game.js?v=1798073980"></script>
 </body>
 </html>
