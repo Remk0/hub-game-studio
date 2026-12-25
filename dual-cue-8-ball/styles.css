@@ -5,8 +5,15 @@
   --body: "Segoe UI", system-ui, -apple-system, sans-serif;
 }
 * { box-sizing: border-box; }
+/* screen units and phone notches as variables: src/screen.js freezes them while the phone's own bars slide over the game */
+:root { --vw: 1vw; --vh: 1vh; --sat: env(safe-area-inset-top); --sar: env(safe-area-inset-right); --sab: env(safe-area-inset-bottom); --sal: env(safe-area-inset-left); --ox: 0px; --oy: 0px; }
+html.held body { position: fixed; left: var(--ox); top: var(--oy); width: var(--W); height: var(--H); transform: translateZ(0); }
+html.held #hud .panel { width: var(--pw); }
+html.touch { overscroll-behavior: none; }
+#menu { touch-action: none; }
+#carTrack { transition: transform .3s ease-out; } #carTrack.drag { transition: none; }
 html, body { margin: 0; height: 100%; background: #050403; color: var(--ink); font-family: var(--body); overflow: hidden; user-select: none; }
-#view { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; }
+#view { position: fixed; inset: 0; width: calc(100 * var(--vw)); height: calc(100 * var(--vh)); display: block; }
 .hidden { display: none !important; }
 b, strong { font-weight: 600; }
 
@@ -75,8 +82,8 @@ b, strong { font-weight: 600; }
 
 /* ---------- overlays ---------- */
 .overlay { position: fixed; inset: 0; display: grid; place-items: center; background: radial-gradient(ellipse at center, rgba(5, 4, 3, .35), rgba(5, 4, 3, .82)); z-index: 5; }
-.card { width: min(560px, 92vw); padding: 30px 34px 26px; background: rgba(16, 11, 8, .84); border: 1px solid var(--line); border-radius: 16px; backdrop-filter: blur(14px); box-shadow: 0 30px 80px rgba(0, 0, 0, .7); }
-.card.small { width: min(440px, 92vw); text-align: center; }
+.card { width: min(560px, calc(92 * var(--vw))); padding: 30px 34px 26px; background: rgba(16, 11, 8, .84); border: 1px solid var(--line); border-radius: 16px; backdrop-filter: blur(14px); box-shadow: 0 30px 80px rgba(0, 0, 0, .7); }
+.card.small { width: min(440px, calc(92 * var(--vw))); text-align: center; }
 .kicker { margin: 0 0 6px; font: 12px var(--display); letter-spacing: .26em; text-transform: uppercase; color: var(--p1); }
 h1, h2 { margin: 0 0 18px; font-family: var(--display); font-stretch: condensed; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; line-height: .95; }
 h1 { font-size: 58px; white-space: nowrap; text-shadow: 0 0 28px rgba(255, 59, 71, .55); }
@@ -129,7 +136,7 @@ button:disabled { opacity: .4; cursor: default; }
 .metarow { display: flex; align-items: center; gap: 10px; margin: -4px 0 14px; }
 .metarow .pts { flex: 1; } .pts { font-size: 13px; color: var(--dim); letter-spacing: .06em; text-transform: uppercase; }
 .pts b { font: 700 22px var(--display); color: var(--p1); margin-right: 4px; }
-.card.wide { width: min(760px, 94vw); }
+.card.wide { width: min(760px, calc(94 * var(--vw))); }
 .shophead { display: flex; align-items: baseline; justify-content: space-between; }
 .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 12px; }
 .tabs button { font-size: 13px; padding: 7px 12px; } .tabs button.on { background: rgba(255,201,40,.18); border-color: var(--p1); }
@@ -155,8 +162,8 @@ table.lb { width: 100%; border-collapse: collapse; font-size: 14px; margin-botto
 .item .sw canvas { width: 100%; height: 100%; display: block; object-fit: cover; }
 .item .sw.opp { height: 120px; }
 .item .sw.opp img { width: 100%; height: 100%; object-fit: cover; display: block; }
-#shopItems { max-height: 62vh; overflow-y: auto; padding-right: 4px; }
-#shop .card { width: min(1000px, 94vw); } #shop .items { grid-template-columns: repeat(4, 1fr); }
+#shopItems { max-height: calc(62 * var(--vh)); overflow-y: auto; padding-right: 4px; }
+#shop .card { width: min(1000px, calc(94 * var(--vw))); } #shop .items { grid-template-columns: repeat(4, 1fr); }
 
 #shopTabs { flex-wrap: wrap; }
 .item .sw.txt { display: flex; align-items: center; justify-content: center; text-align: center; font-size: 12px; color: var(--dim); background: rgba(255,255,255,.04); padding: 0 8px; }
@@ -179,7 +186,7 @@ table.lb { width: 100%; border-collapse: collapse; font-size: 14px; margin-botto
 .carousel { flex: 1; position: relative; display: flex; align-items: center; min-height: 0; }
 .cview { position: absolute; inset: 0; overflow: hidden; display: flex; align-items: center; }
 .track { display: flex; gap: 22px; transition: transform .45s cubic-bezier(.2,.8,.2,1); will-change: transform; }
-.tile { --d: 0; flex: 0 0 auto; width: min(300px, 62vw); height: min(400px, 52vh); position: relative; border-radius: 18px; overflow: hidden; cursor: pointer;
+.tile { --d: 0; flex: 0 0 auto; width: min(300px, calc(62 * var(--vw))); height: min(400px, calc(52 * var(--vh))); position: relative; border-radius: 18px; overflow: hidden; cursor: pointer;
   background: linear-gradient(160deg, color-mix(in srgb, var(--hue) 70%, #000), #0b0807 85%); border: 1px solid rgba(255,255,255,.14);
   box-shadow: 0 24px 60px rgba(0,0,0,.6); transform: scale(calc(1 - min(var(--d), 3) * .1)); opacity: calc(1 - min(var(--d), 3) * .28); filter: saturate(calc(1 - min(var(--d), 2) * .35));
   transition: transform .45s cubic-bezier(.2,.8,.2,1), opacity .45s, filter .45s, box-shadow .3s; }
@@ -205,7 +212,7 @@ table.lb { width: 100%; border-collapse: collapse; font-size: 14px; margin-botto
 .msettings { display: flex; justify-content: center; gap: 22px; margin-top: 10px; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--dim); }
 .msettings label { display: flex; align-items: center; gap: 8px; }
 /* setup: picture tiles */
-.card.wide { width: min(980px, 94vw); }
+.card.wide { width: min(980px, calc(94 * var(--vw))); }
 .ptiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin: 6px 0 16px; }
 .ptile { border-radius: 12px; overflow: hidden; background: rgba(0,0,0,.35); border: 2px solid var(--line); cursor: pointer; transition: transform .15s, border-color .15s; position: relative; }
 .ptile:hover { transform: translateY(-3px); }
@@ -324,6 +331,13 @@ button.ghost:hover:not(:disabled) { background: rgba(88, 42, 170, .95); }
 #menuTop .bang { top: -9px; right: -8px; width: 22px; height: 22px; font-size: 15px; }
 @media (max-height: 520px), (max-width: 760px) { .mtop { gap: 12px; } .mname { font-size: 0; gap: 0; } .mname input { width: 116px; font-size: 14px; } #menuTop button { padding: 8px 12px 8px 9px; font-size: 13px; } #menuTop svg { width: 19px; height: 19px; } }
 
+@media (max-height: 520px) { #win .buttons:has(#btnPick:not(.hidden)) { grid-template-columns: 1.2fr 1fr 1fr; } #win .buttons button { font-size: 15px; }
+  #shop #shopTabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } #shop #shopTabs button { flex: 0 0 auto; }
+  #shop .items:has(.item.cue) { grid-template-columns: repeat(4, 1fr); } }
+/* shop groups: cues and venues first, looks smaller */
+#shopGroups button:not(.looks) { font-size: 17px; padding: 10px 20px; } #shopGroups small { margin-left: 8px; font-size: .74em; font-weight: 600; opacity: .85; letter-spacing: .02em; }
+#shopGroups .looks { opacity: .85; margin-left: 10px; }
+
 /* ---------------- mobile / touch ---------------- */
 #touchUI, #rotate { display: none; }
 html.touch #touchUI { display: block; }
@@ -331,41 +345,41 @@ html.touch canvas, html.touch #hud { touch-action: none; }
 html.touch body { overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .tbtn { position: absolute; pointer-events: auto; touch-action: none; border-radius: 50%; background: rgba(20,15,12,.78); color: #fff6e6; border: 2px solid rgba(255,215,150,.6); font: 700 15px var(--display); padding: 0; box-shadow: 0 6px 18px rgba(0,0,0,.5); }
 .tbtn.down { background: #ffd75e; color: #1a1208; }
-.tbtn.shoot { right: calc(18px + env(safe-area-inset-right)); bottom: calc(22px + env(safe-area-inset-bottom)); width: 112px; height: 112px; background: radial-gradient(circle at 40% 35%, #ff6c75, #c71b28); border: 3px solid #fff; font-size: 19px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+.tbtn.shoot { right: calc(18px + var(--sar)); bottom: calc(22px + var(--sab)); width: 112px; height: 112px; background: radial-gradient(circle at 40% 35%, #ff6c75, #c71b28); border: 3px solid #fff; font-size: 19px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
 .tbtn.shoot small { font: 600 11px var(--body, sans-serif); letter-spacing: .02em; opacity: .9; text-transform: uppercase; }
 .tbtn.shoot.down { background: radial-gradient(circle at 40% 35%, #ffe58f, #e0a91c); color: #1a1208; }
-.tfine { position: absolute; right: calc(146px + env(safe-area-inset-right)); bottom: calc(30px + env(safe-area-inset-bottom)); width: 132px; height: 60px; }
+.tfine { position: absolute; right: calc(146px + var(--sar)); bottom: calc(30px + var(--sab)); width: 132px; height: 60px; }
 .tfine .tbtn { width: 60px; height: 60px; bottom: 0; font-size: 20px; }
 .tfine #tLeft { left: 0; } .tfine #tRight { right: 0; }
-.tbtn.small { width: 52px; height: 52px; font-size: 12px; top: calc(132px + env(safe-area-inset-top)); }   /* under the full-size player panel (tablets); phones: see the phone block */
-#tPause { left: calc(14px + env(safe-area-inset-left)); }
-#tView { right: calc(14px + env(safe-area-inset-right)); }
+.tbtn.small { width: 52px; height: 52px; font-size: 12px; top: calc(132px + var(--sat)); }   /* under the full-size player panel (tablets); phones: see the phone block */
+#tPause { left: calc(14px + var(--sal)); }
+#tView { right: calc(14px + var(--sar)); }
 html.touch #spin { pointer-events: auto; } html.touch #spinBall { touch-action: none; cursor: pointer; }
 html.touch #whack { pointer-events: auto; cursor: pointer; }
 html.touch #spin span { font-size: 0; } html.touch #spin span::after { content: "Spin · drag"; font-size: 11px; }
 html.touch #whackKey { font-size: 0; } html.touch #whackKey::after { content: "TAP"; font-size: 12px; }
 /* touch (phones and tablets): SHOOT owns the bottom right corner and the cue runs through bottom centre, so the minimap
    sits top centre under the clock, the hint bar under the minimap, and the rack ceremony's "skip" pill at the bottom */
-html.touch #minimap { left: 50%; right: auto; bottom: auto; top: calc(58px + env(safe-area-inset-top)); transform: translateX(-50%); width: 176px; height: auto; opacity: .9; }
-html.touch .mid:has(#banner:not(:empty)) ~ #minimap { top: calc(78px + env(safe-area-inset-top)); }
-html.touch #hints { bottom: auto; top: calc(164px + env(safe-area-inset-top)); width: max-content; max-width: calc(100vw - 276px); white-space: normal; text-align: center; text-wrap: balance; line-height: 1.3; border-radius: 14px; }
-html.touch .mid:has(#banner:not(:empty)) ~ #hints { top: calc(184px + env(safe-area-inset-top)); }
-html.touch #introSkip { top: auto; bottom: calc(12px + env(safe-area-inset-bottom)); }
-html.touch #net { top: auto; bottom: calc(6px + env(safe-area-inset-bottom)); }
+html.touch #minimap { left: 50%; right: auto; bottom: auto; top: calc(58px + var(--sat)); transform: translateX(-50%); width: 176px; height: auto; opacity: .9; }
+html.touch .mid:has(#banner:not(:empty)) ~ #minimap { top: calc(78px + var(--sat)); }
+html.touch #hints { bottom: auto; top: calc(164px + var(--sat)); width: max-content; max-width: calc(calc(100 * var(--vw)) - 276px); white-space: normal; text-align: center; text-wrap: balance; line-height: 1.3; border-radius: 14px; }
+html.touch .mid:has(#banner:not(:empty)) ~ #hints { top: calc(184px + var(--sat)); }
+html.touch #introSkip { top: auto; bottom: calc(12px + var(--sab)); }
+html.touch #net { top: auto; bottom: calc(6px + var(--sab)); }
 html.touch #hud:has(#tutBox:not(.hidden)) #minimap { display: none; }   /* the tutorial card (tutorial.js) uses the top centre while it runs */
-html.touch #daze span { margin-top: calc(204px + env(safe-area-inset-top)); }   /* under the minimap and the hint bar */
-html.touch #hud #chalkChip { bottom: calc(140px + env(safe-area-inset-bottom)); }   /* clear of the whack ring on tablets */
+html.touch #daze span { margin-top: calc(204px + var(--sat)); }   /* under the minimap and the hint bar */
+html.touch #hud #chalkChip { bottom: calc(140px + var(--sab)); }   /* clear of the whack ring on tablets */
 html.touch #setup .ptile.tat .tab { font-size: 11px; }
 #touchUI #tChalk small { font-size: 11px; letter-spacing: 0; }
-#touchUI #tChalk { width: 68px; height: 68px; right: calc(150px + env(safe-area-inset-right)); bottom: calc(100px + env(safe-area-inset-bottom)); }
+#touchUI #tChalk { width: 68px; height: 68px; right: calc(150px + var(--sar)); bottom: calc(100px + var(--sab)); }
 
 /* phone-sized screens: every HUD label is at least 11 px and nothing is scaled down
    (the old transform: scale(.72) on the panels made tags and status 8.6 to 9.4 px) */
 @media (max-height: 520px), (max-width: 760px) {
   /* player panels: their own compact layout */
-  #hud .panel { top: calc(8px + env(safe-area-inset-top)); min-width: 0; width: 232px; padding: 6px 10px 7px; border-radius: 9px; }
-  #hud .panel.p0 { left: calc(8px + env(safe-area-inset-left)); }
-  #hud .panel.p1 { right: calc(8px + env(safe-area-inset-right)); }
+  #hud .panel { top: calc(8px + var(--sat)); min-width: 0; width: 232px; padding: 6px 10px 7px; border-radius: 9px; }
+  #hud .panel.p0 { left: calc(8px + var(--sal)); }
+  #hud .panel.p1 { right: calc(8px + var(--sar)); }
   #hud .who { gap: 8px; }
   #hud .name { font-size: 15px; line-height: 18px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   #hud .tag { flex: none; font-size: 11px; line-height: 14px; letter-spacing: .1em; white-space: nowrap; }
@@ -382,56 +396,56 @@ html.touch #setup .ptile.tat .tab { font-size: 11px; }
   #hud.ta .p1 .who { flex-direction: column-reverse; align-items: flex-end; gap: 0; }
   #hud.ta .p1 .name { max-width: 100%; }
   /* clock plate */
-  .mid { top: calc(6px + env(safe-area-inset-top)); padding: 1px 10px 2px; }
+  .mid { top: calc(6px + var(--sat)); padding: 1px 10px 2px; }
   #clock { font-size: 24px; line-height: 28px; }
   #banner { margin-top: 0; font-size: 11px; line-height: 14px; letter-spacing: .12em; white-space: nowrap; }
   /* power, spin, whack: real sizes instead of scale(.75) / scale(.8) */
-  #power { transform: none; left: calc(20px + env(safe-area-inset-left)); bottom: calc(14px + env(safe-area-inset-bottom)); width: 16px; height: 168px; }
+  #power { transform: none; left: calc(20px + var(--sal)); bottom: calc(14px + var(--sab)); width: 16px; height: 168px; }
   #power span { left: 50%; transform: translateX(-50%); bottom: auto; top: -17px; font-size: 11px; line-height: 14px; letter-spacing: .12em; }
-  #spin { transform: none; left: calc(58px + env(safe-area-inset-left)); bottom: calc(12px + env(safe-area-inset-bottom)); }
+  #spin { transform: none; left: calc(58px + var(--sal)); bottom: calc(12px + var(--sab)); }
   #spinBall { width: 62px; height: 62px; margin: 0 auto; }
   #spin span { margin-top: 5px; line-height: 13px; white-space: nowrap; }
   #whack { transform: none; width: 96px; }
   #whackRing { width: 62px; height: 62px; margin: 0 auto; } #whackRing::before { inset: 5px; } #whackRing b { font-size: 20px; }
   #whackLbl { margin-top: 5px; font-size: 11px; line-height: 13px; letter-spacing: .1em; white-space: nowrap; }
-  html.touch #whack { right: calc(18px + env(safe-area-inset-right)); bottom: calc(142px + env(safe-area-inset-bottom)); }
-  .tbtn.small { top: calc(96px + env(safe-area-inset-top)); }
+  html.touch #whack { right: calc(18px + var(--sar)); bottom: calc(142px + var(--sab)); }
+  .tbtn.small { top: calc(96px + var(--sat)); }
   #minimap { width: 150px; height: auto; }
-  #hints { font-size: 12px; bottom: auto; top: calc(104px + env(safe-area-inset-top)); width: max-content; max-width: calc(100vw - 32px); white-space: normal; text-align: center; text-wrap: balance; line-height: 1.3; border-radius: 14px; }   /* under the panels and the hot-pocket chip, not on the spin ball and the minimap */
-  html #introSkip { top: auto; bottom: calc(12px + env(safe-area-inset-bottom)); }
+  #hints { font-size: 12px; bottom: auto; top: calc(104px + var(--sat)); width: max-content; max-width: calc(calc(100 * var(--vw)) - 32px); white-space: normal; text-align: center; text-wrap: balance; line-height: 1.3; border-radius: 14px; }   /* under the panels and the hot-pocket chip, not on the spin ball and the minimap */
+  html #introSkip { top: auto; bottom: calc(12px + var(--sab)); }
   html:not(.touch) #daze span { margin-top: 150px; }
   #hud #chalkChip { transform: none; }   /* chalk.js scaled it to .85: 9.4 px text */
   #daze span { font-size: 48px; }
   /* touch: top centre stack = clock, minimap, hint bar. "Dazed" sits left of the clock, the hot-pocket chip right of it */
-  html.touch #minimap { top: calc(41px + env(safe-area-inset-top)); width: 112px; }
-  html.touch .mid:has(#banner:not(:empty)) ~ #minimap { top: calc(55px + env(safe-area-inset-top)); }
-  html.touch #hints { top: calc(109px + env(safe-area-inset-top)); padding: 4px 12px 5px; }
-  html.touch .mid:has(#banner:not(:empty)) ~ #hints { top: calc(123px + env(safe-area-inset-top)); }
+  html.touch #minimap { top: calc(41px + var(--sat)); width: 112px; }
+  html.touch .mid:has(#banner:not(:empty)) ~ #minimap { top: calc(55px + var(--sat)); }
+  html.touch #hints { top: calc(109px + var(--sat)); padding: 4px 12px 5px; }
+  html.touch .mid:has(#banner:not(:empty)) ~ #hints { top: calc(123px + var(--sat)); }
   html.touch #hints .sp1hint { max-width: 100%; line-height: 1.3; }
-  html.touch #daze span { font-size: 26px; margin: calc(8px + env(safe-area-inset-top)) 236px 0 0; text-shadow: 0 0 14px #ff8a00, 0 2px 0 #000; }
-  html.touch #hud #spHotChip { left: calc(50% + 62px); top: calc(6px + env(safe-area-inset-top)); }
-  html.touch #hud #chalkChip { right: calc(122px + env(safe-area-inset-right)); bottom: calc(176px + env(safe-area-inset-bottom)); padding: 5px 10px 6px 8px; }
+  html.touch #daze span { font-size: 26px; margin: calc(8px + var(--sat)) 236px 0 0; text-shadow: 0 0 14px #ff8a00, 0 2px 0 #000; }
+  html.touch #hud #spHotChip { left: calc(50% + 62px); top: calc(6px + var(--sat)); }
+  html.touch #hud #chalkChip { right: calc(122px + var(--sar)); bottom: calc(176px + var(--sab)); padding: 5px 10px 6px 8px; }
   /* menu */
-  .tile { width: min(230px, 46vw); height: min(300px, 62vh); }
+  .tile { width: min(230px, calc(46 * var(--vw))); height: min(300px, calc(62 * var(--vh))); }
   .tile .tt b { font-size: 21px; } .tile .tt { padding: 14px 14px 14px; }
   .tile .tt i { font-size: 14px; letter-spacing: .04em; }   /* side tiles are scaled to .9 and .8: still 11 px or more */
   .mwrap { padding: 12px 0 10px; } .mhead h1 { font-size: 30px; } .mhead .kicker { display: none; }
   .chelp, .credits { display: none; }
   /* cards */
-  .card { max-height: 94vh; overflow-y: auto; padding: 16px 18px; }
+  .card { max-height: calc(94 * var(--vh)); overflow-y: auto; padding: 16px 18px; }
   .card h2 { font-size: 26px; margin-bottom: 12px; }
   #shop .items { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
-  #shopItems { max-height: 52vh; }
+  #shopItems { max-height: calc(52 * var(--vh)); }
   #setup .ptile.tat i { font-size: 11px; line-height: 1.3; }
   #setup .ptile.tat .tab { font-size: 11px; letter-spacing: .08em; }
 }
 @media (max-width: 980px) and (max-height: 520px), (max-width: 760px) { html:not(.touch) #hud #chalkChip { right: 180px; bottom: 44px; } }   /* small mouse-and-keyboard windows: beside the minimap, clear of the hint bar */
 @media (max-width: 800px) { #hud .panel { width: 206px; } html.touch #daze span { font-size: 22px; margin-right: 216px; } }
 @media (max-width: 720px), (max-height: 380px) { html.touch #hud #chalkChip { display: none; } }   /* small phones: no room between the hint bar and the buttons; the CHALK button already shows the chalk state */
-@media (max-width: 720px) { html.touch #introSkip { bottom: calc(4px + env(safe-area-inset-bottom)); } }
+@media (max-width: 720px) { html.touch #introSkip { bottom: calc(4px + var(--sab)); } }
 @media (max-width: 700px) { #hud .panel { width: 190px; } html.touch #daze span { font-size: 18px; margin-right: 190px; }
-  #hud .p0 .who { flex-direction: column; align-items: flex-start; gap: 0; } #hud .p1 .who { flex-direction: column-reverse; align-items: flex-end; gap: 0; } #hud .name { max-width: 100%; } .tbtn.small { top: calc(112px + env(safe-area-inset-top)); } }   /* small phones: tag under the name, Pause and View under the taller panel */
-@media (max-width: 600px) { #hud .panel { width: calc(50vw - 12px); } .mid { top: calc(96px + env(safe-area-inset-top)); } }
+  #hud .p0 .who { flex-direction: column; align-items: flex-start; gap: 0; } #hud .p1 .who { flex-direction: column-reverse; align-items: flex-end; gap: 0; } #hud .name { max-width: 100%; } .tbtn.small { top: calc(112px + var(--sat)); } }   /* small phones: tag under the name, Pause and View under the taller panel */
+@media (max-width: 600px) { #hud .panel { width: calc(calc(50 * var(--vw)) - 12px); } .mid { top: calc(96px + var(--sat)); } }
 
 /* landscape phones (short screens): every screen fits the height without a vertical scroll */
 @media (max-height: 520px) {
@@ -453,7 +467,7 @@ html.touch #setup .ptile.tat .tab { font-size: 11px; }
   #setup .ptile.tat .tab { padding: 4px 8px 5px; }
   #setup .buttons { margin: 0; } #setup .buttons button { padding: 8px 14px; }
   /* result card: text left, numbers right, both buttons on one row */
-  #win .card { width: min(700px, 94vw); display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); grid-template-rows: auto auto 1fr auto; column-gap: 20px; }
+  #win .card { width: min(700px, calc(94 * var(--vw))); display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); grid-template-rows: auto auto 1fr auto; column-gap: 20px; }
   #win .card > * { grid-column: 1 / -1; }
   #win #winKicker { grid-area: 1 / 1 / 2 / 2; } #win #winTitle { grid-area: 2 / 1 / 3 / 2; font-size: 30px; margin-bottom: 8px; }
   #win #winDetail { grid-area: 3 / 1 / 4 / 2; font-size: 13px; line-height: 1.45; }
@@ -462,7 +476,7 @@ html.touch #setup .ptile.tat .tab { font-size: 11px; }
   #win .buttons { grid-area: 4 / 1 / 5 / 3; grid-template-columns: 1fr 1fr; align-items: stretch; margin: 12px 0 0; }
   #win .buttons button { padding: 10px 14px; }
   /* shop: title, message and Back share the first row, so a whole row of items fits under the tabs */
-  #shop .card { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: auto auto auto minmax(0, 1fr); column-gap: 14px; height: 94vh; overflow: hidden; padding: 10px 14px 12px; }
+  #shop .card { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: auto auto auto minmax(0, 1fr); column-gap: 14px; height: calc(94 * var(--vh)); overflow: hidden; padding: 10px 14px 12px; }
   #shop .shophead { grid-area: 1 / 1 / 2 / 2; gap: 14px; align-items: center; }
   #shop h2 { font-size: 22px; margin: 0; }
   #shop #shopMsg { grid-area: 1 / 2 / 2 / 3; align-self: center; margin: 0; min-height: 0; font-size: 12px; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -476,8 +490,8 @@ html.touch.playing #rotate { }
 @media (orientation: portrait) { html.touch.playing #rotate { display: flex; position: fixed; inset: 0; z-index: 99; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: rgba(8,6,5,.94); color: #fff6e6; text-align: center; padding: 30px; }
   #rotate div { font-size: 64px; animation: rot 1.6s ease-in-out infinite; } #rotate b { font: 700 22px var(--display); text-transform: uppercase; } #rotate span { color: var(--dim); } }
 @keyframes rot { 50% { transform: rotate(-90deg); } }
-html.touch #tView { right: auto; left: calc(74px + env(safe-area-inset-left)); }
-@media (max-height: 520px), (max-width: 760px) { .tile { height: min(280px, 54vh); } .cdots { margin-top: 4px; } }
+html.touch #tView { right: auto; left: calc(74px + var(--sal)); }
+@media (max-height: 520px), (max-width: 760px) { .tile { height: min(280px, calc(54 * var(--vh))); } .cdots { margin-top: 4px; } }
 #setupDiff { margin-top: 4px; }
 #setup .ptile b::after { content: " ▸"; color: #ffd75e; }
 #setup .ptile.locked b::after { content: ""; }
