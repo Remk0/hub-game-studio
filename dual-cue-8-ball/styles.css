@@ -7,9 +7,8 @@
 * { box-sizing: border-box; }
 /* screen units and phone notches as variables: src/screen.js freezes them while the phone's own bars slide over the game */
 :root { --vw: 1vw; --vh: 1vh; --sat: env(safe-area-inset-top); --sar: env(safe-area-inset-right); --sab: env(safe-area-inset-bottom); --sal: env(safe-area-inset-left); --ox: 0px; --oy: 0px; }
-html.held body { position: fixed; left: var(--ox); top: var(--oy); width: var(--W); height: var(--H); transform: translateZ(0); }
-html.held #hud .panel { width: var(--pw); }
-html.touch { overscroll-behavior: none; }
+html.staged body { position: fixed; left: var(--ox); top: var(--oy); width: var(--W); height: var(--H); contain: layout; }
+html.touch { touch-action: pan-x pan-y; } html.touch, html.touch * { overscroll-behavior: none; }   /* no stretching or bouncing at the ends */
 #menu { touch-action: none; }
 #carTrack { transition: transform .3s ease-out; } #carTrack.drag { transition: none; }
 html, body { margin: 0; height: 100%; background: #050403; color: var(--ink); font-family: var(--body); overflow: hidden; user-select: none; }
